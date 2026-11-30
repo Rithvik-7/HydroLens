@@ -20,6 +20,13 @@ test("scenario export/import preserves the calculated water balance and copies i
  assert.deepEqual(simulate(parsed.inputs),simulate(data.inputs));
  parsed.inputs.rain[0]=99;assert.equal(data.inputs.rain[0],2);
 });
+test("archived rainfall keeps its location and year across a scenario round trip",()=>{
+ const location={name:"Mysuru",region:"Karnataka",latitude:12.3,longitude:76.65};
+ const data={schemaVersion:1,profile:"bengaluru",inputs:DEFAULT_INPUTS,location,archiveYear:2025};
+ assert.deepEqual(parseScenario(data),data);
+ assert.throws(()=>parseScenario({...data,location:undefined}),/rainfall year/);
+ assert.throws(()=>parseScenario({...data,location:{...location,latitude:NaN}}),/location/);
+});
 test("scenario import rejects malformed, unsupported and out-of-control-range inputs",()=>{
  for(const data of [null,{}, {schemaVersion:2,profile:"bengaluru",inputs:DEFAULT_INPUTS},{schemaVersion:1,profile:"unknown",inputs:DEFAULT_INPUTS},...[-1,0,501,999999].map(tank=>({schemaVersion:1,profile:"bengaluru",inputs:{...DEFAULT_INPUTS,tank}}))])assert.throws(()=>parseScenario(data));
  assert.throws(()=>parseScenario({schemaVersion:1,profile:"bengaluru",inputs:{...DEFAULT_INPUTS,people:2.5}}));

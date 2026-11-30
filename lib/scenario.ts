@@ -1,6 +1,8 @@
 import {PROFILES,validateInputs,type PlanningInputs} from "./hydrology.ts";
+import {parseFinance,type FinanceInputs} from "./finance.ts";
+import {validLocation, type PlanningLocation} from "./weather.ts";
 export const SCENARIO_STORAGE_KEY="hydrolens.scenario.v1";
-export type SavedScenario={schemaVersion:1;profile:string;inputs:PlanningInputs};
+export type SavedScenario={schemaVersion:1;profile:string;inputs:PlanningInputs;location?:PlanningLocation;archiveYear?:number;finance?:FinanceInputs};
 
 /** Copy only known fields, validate untrusted imported or device-local JSON. */
 export function parseScenario(raw:unknown):SavedScenario{
@@ -12,5 +14,16 @@ export function parseScenario(raw:unknown):SavedScenario{
  const inputs:PlanningInputs={area:i.area as number,runoff:i.runoff as number,efficiency:i.efficiency as number,tank:i.tank as number,people:i.people as number,dailyPerPerson:i.dailyPerPerson as number,rain:Array.isArray(i.rain)?[...i.rain]:[]};
  validateInputs(inputs);
  if(inputs.tank<1000||inputs.tank>15000||inputs.tank%500!==0||inputs.people>100||inputs.dailyPerPerson<1||inputs.dailyPerPerson>500||inputs.efficiency<.5)throw Error("Use a 1,000–15,000 L tank in 500 L steps, up to 100 people, 1–500 L daily demand, and 50–100% efficiency.");
- return {schemaVersion:1,profile:v.profile,inputs};
+ const saved:SavedScenario={schemaVersion:1,profile:v.profile,inputs};
+ if(v.location!==undefined){
+  if(!validLocation(v.location))throw Error("The saved scenario has an invalid location.");
+  const {name,region,latitude,longitude}=v.location;
+  saved.location={name,region,latitude,longitude};
+ }
+ if(v.archiveYear!==undefined){
+  if(!saved.location||typeof v.archiveYear!=="number"||!Number.isInteger(v.archiveYear)||v.archiveYear<1940||v.archiveYear>9999)throw Error("The saved scenario has an invalid rainfall year.");
+  saved.archiveYear=v.archiveYear;
+ }
+ if(v.finance!==undefined)saved.finance=parseFinance(v.finance);
+ return saved;
 }

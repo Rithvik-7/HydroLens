@@ -1,7 +1,11 @@
 import { createServer } from 'node:http';
 import { prepareRequest } from './advisor.ts';
 
-const origins = new Set((process.env.ALLOWED_ORIGINS || 'https://hydrolens-water-planner.onrender.com,https://rithvik-7.github.io,http://localhost:4173,http://127.0.0.1:4173').split(','));
+const defaultOrigins = [
+  'https://hydrolens-water-planner.onrender.com', 'https://rithvik-7.github.io',
+  'http://localhost:4173', 'http://127.0.0.1:4173', 'http://localhost:5173', 'http://127.0.0.1:5173',
+];
+const origins = new Set(process.env.ALLOWED_ORIGINS?.split(',').map(origin => origin.trim()) || defaultOrigins);
 const buckets = new Map<string, {start: number; count: number}>();
 let active = 0;
 const GEMINI_MODEL = 'gemini-3.1-flash-lite-preview';

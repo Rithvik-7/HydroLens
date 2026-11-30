@@ -12,12 +12,13 @@ A practical rainwater harvesting feasibility and awareness tool for **PS 53**. D
 - **Roof workspace:** local image upload, manual boundary editing, measured area input, zoom controls, keyboard and tap alternatives, and rejection of crossing outlines.
 - **Water balance:** dimensionally correct collection estimates and a 365-day storage simulation separating collection, supply, overflow and unmet demand.
 - **Storage insight:** 29 capacity simulations with a transparent recommendation targeting 95% of the best supply in the tested range.
-- **Rainfall explorer:** three labeled synthetic location profiles, twelve editable monthly values, rainfall/harvest charts, and a monthly calculation table.
+- **Rainfall explorer:** built-in starting scenarios, India-wide place lookup, optional Open-Meteo historical rainfall and forecasts, editable monthly values, and rainfall/harvest charts.
 - **Scenario portability:** automatic device-local saving, validated JSON import/export, and a downloadable printable report.
-- **Google Gemini AI advisor:** API-powered questions and answers grounded in the current plan. No model download. A Node.js server on Render keeps the API key private and recomputes the scenario before calling Gemini.
-- **Accessible glass interface:** responsive layouts, visible focus, labeled range controls, reduced-motion support, and mobile bottom navigation.
+- **Finance:** water-bill savings, upkeep, simple payback and ROI based on simulated usable rainwater and editable costs. The page links local official programs and offers a Google lookup for the selected city. Confirmed grants and rebates can be modeled separately from potential benefits.
+- **Water advisor:** built-in explanations work offline. Google Gemini answers custom questions through a Node.js server on Render that keeps the key private and recomputes the scenario before calling Gemini.
+- **Rain story and planner:** a responsive landing page at `/` opens the working planner at `/overview/`.
 
-**Data honesty:** the neighborhood image is AI-generated, roof boundaries are manual, and sample rainfall/storm timing are synthetic. The AI advisor is a general language model grounded with the current plan; it does not detect roofs, fetch live weather or replace the deterministic water-balance calculation. [Model details](docs/MODEL.md).
+**Data sources:** the neighborhood image is AI-generated and roof boundaries are drawn by hand. Historical rainfall comes from Open-Meteo when selected. The built-in profiles and the storm timing used in the water-balance model are synthetic. [Model details](docs/MODEL.md).
 
 Chat and numeric plan inputs are sent through the backend to Google Gemini. Roof images stay in your browser. AI availability depends on provider quota; a free Render server may take a minute to wake after inactivity.
 
@@ -37,7 +38,7 @@ npm run build:pages
 npm run preview:pages
 ```
 
-The browser build uses the same `app/page.tsx` and planning components as the original Worker build. Hash-based sections work without server rewrites.
+The browser and Worker builds share the same React landing and planner components. Hash-based planner sections work without server rewrites.
 
 ## Validate
 
@@ -48,7 +49,7 @@ npm run build:pages
 node scripts/verify-static.mjs
 ```
 
-Ten tests check water conservation, unit conversion, dry scenarios, storage monotonicity, recommendation minimality, scenario round trips and rejection of malformed inputs and roof outlines.
+The tests cover water conservation, tank sizing, scenario round trips, invalid roof outlines, and advisor requests.
 
 ## Deploy on GitHub Pages
 

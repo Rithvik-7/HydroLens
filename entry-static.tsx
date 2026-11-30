@@ -1,7 +1,10 @@
-import {createRoot} from "react-dom/client";
-import Home from "./app/page";
+import { createRoot } from "react-dom/client";
+import RainStory from "./components/rain-story";
+import Planner from "./components/simple-planner";
 import "./app/globals.css";
 
-const root=document.getElementById("root");
-if(!root)throw Error("HydroLens root element is missing.");
-createRoot(root).render(<Home/>);
+const root = document.getElementById("root");
+if (!root) throw new Error("HydroLens root element is missing.");
+
+const page = root.dataset.page;
+createRoot(root).render(page === "story" ? <RainStory /> : <Planner initialView={page === "roof" ? "roof" : "overview"} />);
