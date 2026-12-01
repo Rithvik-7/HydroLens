@@ -17,7 +17,7 @@ const requiredKeys = ["installation", "maintenance", "waterRate", "paidShare", "
 const optionalKeys = ["monthlyPaidLimit", "discountRate", "rebateYears"] as const;
 type RequiredField = typeof requiredKeys[number];
 type OptionalField = typeof optionalKeys[number];
-export type FinanceInputs = Record<RequiredField, number> & Partial<Record<OptionalField, number>>;
+export type FinanceInputs = Record<RequiredField, number> & Partial<Record<OptionalField, number>> & { installationMode?: "estimate" | "quote" };
 export type MonthlySupply = readonly Pick<MonthResult, "month" | "supplied">[];
 
 export const DEFAULT_FINANCE: FinanceInputs = {
@@ -33,7 +33,7 @@ export function usesExampleCosts(costs: FinanceInputs) {
 export function parseFinance(raw: unknown): FinanceInputs {
   if (!raw || typeof raw !== "object") throw new Error("The finance assumptions are invalid.");
   const values = raw as Record<string, unknown>;
-  function read(key: keyof FinanceInputs) {
+  function read(key: RequiredField | OptionalField) {
     const value = values[key];
     const { min, max, step, label } = FINANCE_FIELDS[key];
     if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (step === 1 && !Number.isInteger(value))) {
@@ -41,8 +41,9 @@ export function parseFinance(raw: unknown): FinanceInputs {
     }
     return value;
   }
-  const finance = Object.fromEntries(requiredKeys.map((key) => [key, read(key)])) as FinanceInputs;
+  const finance = Object.fromEntries(requiredKeys.map((key) => [key, read(key)])) as unknown as FinanceInputs;
   for (const key of optionalKeys) if (values[key] !== undefined) finance[key] = read(key);
+  if(values.installationMode!==undefined){if(!["estimate","quote"].includes(String(values.installationMode)))throw Error("Invalid installation mode");finance.installationMode=values.installationMode as "estimate"|"quote";}
   return finance;
 }
 

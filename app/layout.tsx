@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import DewChat from "@/components/dew-chat";
 import { assetPath } from "@/lib/assets";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">{children}<DewChat /></body>
     </html>
   );
 }

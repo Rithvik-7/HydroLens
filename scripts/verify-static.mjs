@@ -30,7 +30,7 @@ const bundle = readdirSync(resolve(directory, "assets"))
   .filter((file) => file.endsWith(".js"))
   .map((file) => readFileSync(resolve(directory, "assets", file), "utf8"))
   .join("\n");
-for (const feature of ["Your rainwater plan", "TANK SIZING INSIGHT", "HydroLens Advisor", "Google Gemini", "Savings and payback", "Government schemes", "overview/"]) {
+for (const feature of ["Your rainwater plan", "TANK SIZING INSIGHT", "Dew, your water companion", "Gemini connected", "Savings and payback", "Government schemes", "overview/"]) {
   if (!bundle.includes(feature)) throw new Error("Missing product feature: " + feature);
 }
 console.log("Landing, overview, roof and product assets verified for " + (base || "/") + ".");

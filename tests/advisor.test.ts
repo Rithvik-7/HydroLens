@@ -14,3 +14,25 @@ test('advisor rejects invalid plans, injected system roles and oversized questio
   }
   assert.throws(() => prepareRequest({inputs:{...DEFAULT_INPUTS,area:-1},messages:[{role:'user',content:'hello'}]}));
 });
+test('advisor supports broad rainfall questions and a selected language', () => {
+ const request=prepareRequest({inputs:DEFAULT_INPUTS,language:"kn",context:{page:"Rainfall"},messages:[{role:"user",content:"Why does it rain?"}]});
+ assert.match(request.systemInstruction.parts[0].text,/Answer in Kannada/);
+ assert.match(request.systemInstruction.parts[0].text,/ALL questions about rain/);
+});
+test('advisor maps provider failures to actionable messages without exposing keys', async () => {
+ const {answerQuestion}=await import("../server/advisor.ts");
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async ()=>new Response(JSON.stringify({error:{message:"private"}}),{status:403});
+  const body={inputs:DEFAULT_INPUTS,messages:[{role:"user",content:"What causes rain?"}]};
+  const missing=await answerQuestion(body,"");
+  assert.equal(missing.status,503);
+  const blocked=await answerQuestion(body,"test-key");
+  assert.equal(blocked.status,403);
+  assert.match(blocked.data.error!,/permissions/);
+  globalThis.fetch=async ()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Rain forms when atmospheric water condenses."}]}}]}),{status:200});
+  const reply=await answerQuestion(body,"test-key");
+  assert.equal(reply.status,200);
+  assert.match(reply.data.answer!,/condenses/);
+ }finally{globalThis.fetch=original;}
+});

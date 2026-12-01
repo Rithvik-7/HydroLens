@@ -20,6 +20,7 @@ const english = [
 
 export default function RainStory() {
   const [language, setLanguage] = useState<Language>("en");
+  const [entering,setEntering] = useState(false);
   const [rain, setRain] = useState(10);
   const [area, setArea] = useState(100);
   const story = useRef<HTMLDivElement>(null);
@@ -73,6 +74,7 @@ export default function RainStory() {
 
   return (
     <div className="rain-story" ref={story} lang={language}>
+      {entering&&<div className="journey-transition" role="status"><Droplet size={52}/><strong>Following the rain to your roof…</strong></div>}
       <a className="story-skip" href="#sky-title">Skip to the story</a>
       <header className="story-header" ref={header}>
         <div className="story-header-inner">
@@ -86,7 +88,7 @@ export default function RainStory() {
             <select aria-label="Story language" value={language} onChange={(event) => changeLanguage(event.target.value as Language)}>
               {Object.entries(languages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
-            <a className="story-button story-header-cta" href={workspace}>{t[3]}</a>
+            <a className="story-button story-header-cta" href={workspace} onClick={(event)=>{if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();setEntering(true);try{sessionStorage.setItem("hydrolens-enter","1");}catch{}setTimeout(()=>window.location.assign(workspace),650);}}>{t[3]}</a>
           </div>
         </div>
       </header>

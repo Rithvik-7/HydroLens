@@ -1,8 +1,10 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
+import { localAdvisor } from "./server/local-advisor";
 import { fileURLToPath } from "node:url";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-export default defineConfig({
+export default defineConfig(({mode}) => ({
+  plugins: [localAdvisor({...loadEnv(mode, process.cwd(), ""), ...process.env} as Record<string,string>)],
   base: basePath + "/",
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   define: {
@@ -14,4 +16,4 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: { input: ["index.html", "overview/index.html", "roof.html"] },
   },
-});
+}));

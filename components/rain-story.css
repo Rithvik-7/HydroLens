@@ -104,3 +104,5 @@
   .story-rain { display: none; }
   .story-sky, .story-button, .story-header { animation: none; transition: none; }
 }
+.journey-transition{position:fixed;inset:0;z-index:150;background:radial-gradient(ellipse,#a6cfd0,#1e535d);color:#f0fff4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 18px Manrope,system-ui;animation:journey-enter .6s ease}.journey-transition svg{animation:journey-drop .6s ease forwards}@keyframes journey-enter{from{opacity:0;clip-path:circle(0 at 50% 50%)}to{opacity:1;clip-path:circle(100% at 50% 50%)}}@keyframes journey-drop{to{transform:translateY(15px)}}
+@media(prefers-reduced-motion:reduce){.journey-transition,.journey-transition svg{animation:none}}
