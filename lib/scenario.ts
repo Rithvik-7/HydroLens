@@ -1,8 +1,9 @@
+import {parseRoof,type RoofProfile} from "./roof-profile.ts";
 import {PROFILES,validateInputs,type PlanningInputs} from "./hydrology.ts";
 import {parseFinance,type FinanceInputs} from "./finance.ts";
 import {validLocation, type PlanningLocation} from "./weather.ts";
 export const SCENARIO_STORAGE_KEY="hydrolens.scenario.v1";
-export type SavedScenario={schemaVersion:1;profile:string;inputs:PlanningInputs;location?:PlanningLocation;archiveYear?:number;finance?:FinanceInputs};
+export type SavedScenario={schemaVersion:1;profile:string;inputs:PlanningInputs;location?:PlanningLocation;archiveYear?:number;finance?:FinanceInputs;roof?:RoofProfile;rainfallSource?:string};
 
 /** Copy only known fields, validate untrusted imported or device-local JSON. */
 export function parseScenario(raw:unknown):SavedScenario{
@@ -24,6 +25,8 @@ export function parseScenario(raw:unknown):SavedScenario{
   if(!saved.location||typeof v.archiveYear!=="number"||!Number.isInteger(v.archiveYear)||v.archiveYear<1940||v.archiveYear>9999)throw Error("The saved scenario has an invalid rainfall year.");
   saved.archiveYear=v.archiveYear;
  }
+ if(v.rainfallSource!==undefined){if(typeof v.rainfallSource!=="string"||v.rainfallSource.length>160)throw Error("Invalid rainfall source");saved.rainfallSource=v.rainfallSource;}
+ if(v.roof!==undefined)saved.roof=parseRoof(v.roof);
  if(v.finance!==undefined)saved.finance=parseFinance(v.finance);
  return saved;
 }

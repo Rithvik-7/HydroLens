@@ -26,7 +26,7 @@ export function OverviewFinance({ costs, estimate, onOpen }: {
     <div className="overview-finance-main">
       <h2 id="overview-finance-heading"><Icon size={19} /> {resultLabel(projection.net)}</h2>
       <div><strong>{money(projection.net)}</strong><span>over {costs.years} years</span></div>
-      <small>{usesExampleCosts(costs) ? "Based on example costs" : "Based on your finance inputs"}</small>
+      <small>{costs.installationMode==="estimate" ? "Based on estimated installation costs" : usesExampleCosts(costs) ? "Based on example costs" : "Based on your finance inputs"}</small>
     </div>
     <dl className="overview-finance-metrics">
       <div><dt>Year-one net savings</dt><dd>{money(projection.annual)}</dd></div>
@@ -121,8 +121,8 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
   const { withSupport, replacedLitres } = estimate;
   const hasSupport = estimate.appliedGrant > 0 || costs.rebate > 0;
 
-  function field(key: keyof FinanceInputs, fallback = 0) {
-    return <NumberField key={key} {...FINANCE_FIELDS[key]} value={costs[key] ?? fallback} onChange={(value) => update({ [key]: value })} />;
+  function field(key: keyof typeof FINANCE_FIELDS, fallback = 0) {
+    return <NumberField key={key} {...FINANCE_FIELDS[key]} value={costs[key] ?? fallback} onChange={(value) => update({ [key]: value, ...(key === "installation" ? {installationMode:"quote" as const} : {}) })} />;
   }
 
   return <div className="finance-workspace">
@@ -132,7 +132,7 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
         <strong className={withSupport.net < 0 ? "finance-negative" : undefined}>{money(withSupport.net)}</strong>
         <p>After installation and upkeep, over {costs.years} years</p>
         <div className="finance-hero-actions">
-          <span className="finance-assumption-label">{usesExampleCosts(costs) ? "Using example costs" : "Using your cost inputs"}</span>
+          <span className="finance-assumption-label">{costs.installationMode==="estimate" ? "Using a market budget estimate" : usesExampleCosts(costs) ? "Using example costs" : "Using your cost inputs"}</span>
           <button className="workspace-inline-action" type="button" onClick={() => {
             const heading = document.getElementById("finance-inputs");
             heading?.focus({ preventScroll: true });
@@ -159,7 +159,7 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
     <div className="finance-layout">
       <MonthlySavingsChart estimate={estimate} />
       <section className="glass-panel finance-card" aria-labelledby="finance-inputs">
-        <div className="finance-card-heading"><div><h2 id="finance-inputs" tabIndex={-1}><Calculator size={20} /> Costs and usage</h2><p>Use your installer quote and what you pay for the last 1,000 L of water on your bill. Use ₹0 for flat or free water.</p></div></div>
+        <div className="finance-card-heading"><div><h2 id="finance-inputs" tabIndex={-1}><Calculator size={20} /> Costs and usage</h2><p>Installation starts with a market-based budget. Editing the quote switches to your own amount. Use what you pay for the last 1,000 L of water on your bill. Use ₹0 for flat or free water.</p></div></div>
         <div className="finance-fields">{field("installation")}{field("maintenance")}{field("waterRate")}{field("paidShare")}{field("years")}{field("discountRate")}</div>
         <label className="finance-cap"><input type="checkbox" checked={costs.monthlyPaidLimit !== undefined} onChange={(event) => update({ monthlyPaidLimit: event.currentTarget.checked ? 0 : undefined })} /> Limit paid water using my bill</label>
         {costs.monthlyPaidLimit !== undefined && <div className="finance-fields">{field("monthlyPaidLimit")}</div>}
