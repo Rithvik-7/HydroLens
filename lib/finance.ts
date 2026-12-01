@@ -1,72 +1,91 @@
+import type { MonthResult } from "./hydrology";
+
 export const FINANCE_FIELDS = {
   installation: { label: "Installation quote", unit: "₹", min: 0, max: 100_000_000, step: 1 },
   maintenance: { label: "Annual upkeep", unit: "₹/year", min: 0, max: 1_000_000, step: 1 },
-  waterRate: { label: "Avoidable water cost", unit: "₹/kL", min: 0, max: 10_000, step: .01 },
+  waterRate: { label: "Marginal water cost", unit: "₹/kL", min: 0, max: 10_000, step: .01 },
   paidShare: { label: "Share replacing paid water", unit: "%", min: 0, max: 100, step: 1 },
   years: { label: "Years to compare", unit: "years", min: 1, max: 30, step: 1 },
+  monthlyPaidLimit: { label: "Monthly replaceable paid water", unit: "kL", min: 0, max: 32000, step: .1 },
+  discountRate: { label: "Annual discount rate", unit: "%", min: 0, max: 30, step: .1 },
+  rebateYears: { label: "Years with confirmed rebate", unit: "years", min: 1, max: 30, step: 1 },
   grant: { label: "Confirmed one-time grant", unit: "₹", min: 0, max: 100_000_000, step: 1 },
   rebate: { label: "Confirmed annual rebate", unit: "₹/year", min: 0, max: 1_000_000, step: 1 },
 } as const;
 
-type FinanceField = keyof typeof FINANCE_FIELDS;
-export type FinanceInputs = Record<FinanceField, number>;
-const keys = Object.keys(FINANCE_FIELDS) as FinanceField[];
+const requiredKeys = ["installation", "maintenance", "waterRate", "paidShare", "years", "grant", "rebate"] as const;
+const optionalKeys = ["monthlyPaidLimit", "discountRate", "rebateYears"] as const;
+type RequiredField = typeof requiredKeys[number];
+type OptionalField = typeof optionalKeys[number];
+export type FinanceInputs = Record<RequiredField, number> & Partial<Record<OptionalField, number>>;
+export type MonthlySupply = readonly Pick<MonthResult, "month" | "supplied">[];
 
 export const DEFAULT_FINANCE: FinanceInputs = {
-  installation: 45_000,
-  maintenance: 1_500,
-  waterRate: 100,
-  paidShare: 100,
-  years: 15,
-  grant: 0,
-  rebate: 0,
+  installation: 45000, maintenance: 1500, waterRate: 100,
+  paidShare: 100, years: 15, grant: 0, rebate: 0, discountRate: 6,
 };
+
+export function usesExampleCosts(costs: FinanceInputs) {
+  return costs.installation === DEFAULT_FINANCE.installation &&
+    costs.maintenance === DEFAULT_FINANCE.maintenance && costs.waterRate === DEFAULT_FINANCE.waterRate;
+}
 
 export function parseFinance(raw: unknown): FinanceInputs {
   if (!raw || typeof raw !== "object") throw new Error("The finance assumptions are invalid.");
   const values = raw as Record<string, unknown>;
-  const finance = { ...DEFAULT_FINANCE };
-  for (const key of keys) {
+  function read(key: keyof FinanceInputs) {
     const value = values[key];
     const { min, max, step, label } = FINANCE_FIELDS[key];
     if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (step === 1 && !Number.isInteger(value))) {
       throw new Error("Invalid finance assumption: " + label + ".");
     }
-    finance[key] = value;
+    return value;
   }
+  const finance = Object.fromEntries(requiredKeys.map((key) => [key, read(key)])) as FinanceInputs;
+  for (const key of optionalKeys) if (values[key] !== undefined) finance[key] = read(key);
   return finance;
 }
 
+export type FinanceYear = { year: number; cash: number; balance: number; presentBalance: number; rebate: number };
 export type CashFlow = {
-  upfront: number;
-  annual: number;
-  net: number;
-  payback: number | null;
-  roi: number | null;
+  upfront: number; annual: number; net: number; npv: number; roi: number | null;
+  payback: number | null; timeline: FinanceYear[];
 };
 
-export function estimateFinance(suppliedLitres: number, inputs: FinanceInputs) {
-  const replacedLitres = suppliedLitres * inputs.paidShare / 100;
-  const avoidedSpend = replacedLitres / 1_000 * inputs.waterRate;
+export function estimateFinance(supply: MonthlySupply, inputs: FinanceInputs) {
+  const monthlyLimit = inputs.monthlyPaidLimit === undefined ? Infinity : 1000 * inputs.monthlyPaidLimit;
+  const months = supply.map(({ month, supplied }) => {
+    const replaced = Math.min(supplied * inputs.paidShare / 100, monthlyLimit);
+    return { month, supplied, replaced, saved: replaced / 1000 * inputs.waterRate };
+  });
+  const replacedLitres = months.reduce((total, month) => total + month.replaced, 0);
+  const avoidedSpend = months.reduce((total, month) => total + month.saved, 0);
   const appliedGrant = Math.min(inputs.installation, inputs.grant);
+  const operatingSavings = avoidedSpend - inputs.maintenance;
+  const discount = (inputs.discountRate ?? 0) / 100;
 
   function cashFlow(upfront: number, rebate: number): CashFlow {
-    const annual = avoidedSpend + rebate - inputs.maintenance;
-    const net = annual * inputs.years - upfront;
-    return {
-      upfront,
-      annual,
-      net,
-      payback: upfront === 0 ? 0 : annual > 0 ? upfront / annual : null,
-      roi: upfront > 0 ? net / upfront * 100 : null,
-    };
+    const initial = upfront ? -upfront : 0;
+    const timeline: FinanceYear[] = [{ year: 0, cash: initial, balance: initial, presentBalance: initial, rebate: 0 }];
+    let payback: number | null = upfront === 0 ? 0 : null;
+    for (let year = 1; year <= inputs.years; year++) {
+      const previous = timeline[year - 1];
+      const annualRebate = year <= (inputs.rebateYears ?? inputs.years) ? rebate : 0;
+      const cash = operatingSavings + annualRebate;
+      const nextBalance = previous.balance + cash;
+      const balance = Math.abs(nextBalance) < 1e-8 ? 0 : nextBalance;
+      if (previous.balance < 0 && balance >= 0) payback = Math.min(year, year - 1 - previous.balance / cash);
+      if (balance < 0 && upfront > 0) payback = null;
+      const presentBalance = previous.presentBalance + cash / (1 + discount) ** year;
+      timeline.push({ year, cash, balance, presentBalance, rebate: annualRebate });
+    }
+    const final = timeline[inputs.years];
+    return { upfront, annual: timeline[1].cash, net: final.balance, npv: final.presentBalance, payback,
+      roi: upfront > 0 ? final.balance / upfront * 100 : null, timeline };
   }
 
-  return {
-    replacedLitres, avoidedSpend, appliedGrant,
-    baseline: cashFlow(inputs.installation, 0),
-    withSupport: cashFlow(inputs.installation - appliedGrant, inputs.rebate),
-  };
+  return { months, replacedLitres, avoidedSpend, appliedGrant, baseline: cashFlow(inputs.installation, 0),
+    withSupport: cashFlow(inputs.installation - appliedGrant, inputs.rebate) };
 }
 
 const rupeeFormatter = new Intl.NumberFormat("en-IN", {
@@ -75,9 +94,15 @@ const rupeeFormatter = new Intl.NumberFormat("en-IN", {
 export const money = (amount: number) => rupeeFormatter.format(Math.round(amount) || 0);
 export const percent = (value: number) => value.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%";
 export function paybackLabel(years: number | null) {
-  if (years === null) return "No payback";
+  if (years === null) return "Not reached";
   if (years === 0) return "₹0 upfront";
   if (years < .1) return "Under 0.1 years";
   const value = years.toLocaleString("en-IN", { maximumFractionDigits: 1 });
   return value + (value === "1" ? " year" : " years");
 }
+
+const exactRupees = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0,
+});
+export const tariff = (amount: number) => exactRupees.format(amount);
+export const resultLabel = (amount: number) => Math.round(amount) === 0 ? "Net at break-even" : amount > 0 ? "Projected net profit" : "Projected net loss";

@@ -1,72 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import { ChartNoAxesCombined, IndianRupee, Droplets, Landmark, Search } from "lucide-react";
+import { Calculator, Droplets, IndianRupee, Landmark, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { CashFlowChart, MonthlySavingsChart, ReturnSparkline } from "@/components/finance-charts";
 import { NumberField } from "@/components/planner-panels";
-import { FINANCE_FIELDS, estimateFinance, money, paybackLabel, percent, type CashFlow, type FinanceInputs } from "@/lib/finance";
+import { FINANCE_FIELDS, estimateFinance, money, paybackLabel, percent, resultLabel, tariff, usesExampleCosts, type FinanceInputs, type MonthlySupply } from "@/lib/finance";
 import { NATIONAL_PROGRAM, localScheme, potentialSchemeBenefit, schemeSearch } from "@/lib/harvesting-schemes";
 import { fmt } from "@/lib/hydrology";
 import type { PlanningLocation } from "@/lib/weather";
 import "./finance-panel.css";
 
-const costFields = ["installation", "maintenance", "waterRate", "paidShare", "years"] as const;
-type Comparison = ReturnType<typeof estimateFinance>;
+type Estimate = ReturnType<typeof estimateFinance>;
 type FinanceProps = {
-  costs: FinanceInputs;
-  update: (patch: Partial<FinanceInputs>) => void;
-  location: PlanningLocation;
-  roofArea: number;
-  tank: number;
-  supplied: number;
-  rainfallLabel: string;
+  costs: FinanceInputs; estimate: Estimate; update: (patch: Partial<FinanceInputs>) => void;
+  location: PlanningLocation; roofArea: number; tank: number; supplied: number;
+  rainfallLabel: string; supply: MonthlySupply;
 };
 
-function FlowChart({ baseline, withSupport, years, hasSupport }: {
-  baseline: CashFlow;
-  withSupport: CashFlow;
-  years: number;
-  hasSupport: boolean;
+export function OverviewFinance({ costs, estimate, onOpen }: {
+  costs: FinanceInputs; estimate: Estimate; onOpen: () => void;
 }) {
-  const low = Math.min(baseline.net, withSupport.net, -baseline.upfront);
-  const high = Math.max(0, baseline.net, withSupport.net);
-  const y = (amount: number) => 14 + (high - amount) / (high - low || 1) * 110;
-  const milestones = [
-    { year: 0, label: "Installation" },
-    ...[...new Set([1, Math.ceil(years / 2), years])].map((year) => ({ year, label: "Year " + year })),
-  ];
-
-  return <>
-    <svg className="finance-flow-chart" viewBox="0 0 520 138" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="9" x2="511" y1={y(0)} y2={y(0)} className="finance-break-even" vectorEffect="non-scaling-stroke" />
-      <path d={"M 9 " + y(-baseline.upfront) + " L 511 " + y(baseline.net)} className={hasSupport ? "finance-flow-base" : "finance-flow-active"} vectorEffect="non-scaling-stroke" />
-      {hasSupport && <path d={"M 9 " + y(-withSupport.upfront) + " L 511 " + y(withSupport.net)} className="finance-flow-active" vectorEffect="non-scaling-stroke" />}
-    </svg>
-    <div className="finance-flow-key"><span>Installation</span><span>Year {years}</span></div>
-    <div className="finance-legend"><span><i className="finance-dashed" /> Break-even</span>
-      {hasSupport && <span><i className="finance-base" /> Without support</span>}
-      <span><i />{hasSupport ? " With confirmed support" : " Without support"}</span>
+  const projection = estimate.withSupport;
+  const Icon = projection.net < 0 ? TrendingDown : TrendingUp;
+  return <section className="overview-finance" aria-labelledby="overview-finance-heading">
+    <div className="overview-finance-main">
+      <h2 id="overview-finance-heading"><Icon size={19} /> {resultLabel(projection.net)}</h2>
+      <div><strong>{money(projection.net)}</strong><span>over {costs.years} years</span></div>
+      <small>{usesExampleCosts(costs) ? "Based on example costs" : "Based on your finance inputs"}</small>
     </div>
-    <table className="finance-table">
-      <thead><tr><th scope="col">Milestone</th><th scope="col">Without support</th>{hasSupport && <th scope="col">With support</th>}</tr></thead>
-      <tbody>{milestones.map(({ year, label }) => <tr key={year}>
-        <th scope="row">{label}</th>
-        <td>{money(baseline.annual * year - baseline.upfront)}</td>
-        {hasSupport && <td>{money(withSupport.annual * year - withSupport.upfront)}</td>}
-      </tr>)}</tbody>
-    </table>
-  </>;
+    <dl className="overview-finance-metrics">
+      <div><dt>Year-one net savings</dt><dd>{money(projection.annual)}</dd></div>
+      <div><dt>Payback</dt><dd>{paybackLabel(projection.payback)}</dd></div>
+    </dl>
+    <div className={"overview-finance-chart" + (projection.net < 0 ? " is-negative" : "")}><ReturnSparkline projection={projection} /></div>
+    <button className="finance-open button" type="button" onClick={onOpen}>Explore finance</button>
+  </section>;
 }
 
-function LocalBenefitPreview({ scheme, costs, supplied }: {
+function LocalBenefitPreview({ scheme, costs, supply }: {
   scheme: "delhi" | "pune";
   costs: FinanceInputs;
-  supplied: number;
+  supply: MonthlySupply;
 }) {
   const [plotArea, setPlotArea] = useState(0);
   const [eligibleAnnualAmount, setEligibleAnnualAmount] = useState(0);
   const delhi = scheme === "delhi";
   const benefit = potentialSchemeBenefit(scheme, plotArea, costs.installation, eligibleAnnualAmount);
-  const preview = benefit && estimateFinance(supplied, { ...costs, ...benefit }).withSupport;
+  const preview = benefit && estimateFinance(supply, { ...costs, ...benefit, rebateYears: undefined }).withSupport;
 
   return <details className="finance-scheme-preview">
     <summary>Estimate a potential benefit</summary>
@@ -86,9 +66,9 @@ function LocalBenefitPreview({ scheme, costs, supplied }: {
   </details>;
 }
 
-function FinanceSchemes({ location, costs, supplied }: Pick<FinanceProps, "location" | "costs" | "supplied">) {
+function FinanceSchemes({ location, costs, supply }: Pick<FinanceProps, "location" | "costs" | "supply">) {
   const scheme = localScheme(location);
-  return <section className="glass-panel finance-section" aria-labelledby="finance-schemes">
+  return <section className="glass-panel finance-card" aria-labelledby="finance-schemes">
     <div className="finance-section-heading">
       <div className="workspace-section-heading"><Landmark size={22} /><h2 id="finance-schemes">Government schemes</h2></div>
       <a className="button secondary finance-search" href={schemeSearch(location)} target="_blank" rel="noopener noreferrer"><Search size={17} />Search Google for local schemes</a>
@@ -101,7 +81,7 @@ function FinanceSchemes({ location, costs, supplied }: Pick<FinanceProps, "locat
         {scheme && <>
           <p>{scheme.nextStep}</p>
           <div className="finance-sources">{scheme.sources.map(({ label, url }) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}</div>
-          {(scheme.id === "delhi" || scheme.id === "pune") && <LocalBenefitPreview key={scheme.id} scheme={scheme.id} costs={costs} supplied={supplied} />}
+          {(scheme.id === "delhi" || scheme.id === "pune") && <LocalBenefitPreview key={scheme.id} scheme={scheme.id} costs={costs} supply={supply} />}
         </>}
       </div>
       <div className="finance-scheme">
@@ -114,73 +94,83 @@ function FinanceSchemes({ location, costs, supplied }: Pick<FinanceProps, "locat
   </section>;
 }
 
-function AnnualBreakdown({ comparison, costs }: { comparison: Comparison; costs: FinanceInputs }) {
-  const { withSupport, baseline, avoidedSpend, appliedGrant } = comparison;
-  const hasSupport = appliedGrant > 0 || costs.rebate > 0;
-  return <section className="glass-panel finance-section" aria-labelledby="finance-flow">
-    <div className="workspace-section-heading"><ChartNoAxesCombined size={22} /><h2 id="finance-flow">Cash flow over time</h2></div>
-    <dl className="finance-annual">
-      <div><dt>Water purchases avoided per year</dt><dd>{money(avoidedSpend)}</dd></div>
-      <div><dt>Annual upkeep</dt><dd>{money(-costs.maintenance)}</dd></div>
-      {costs.rebate > 0 && <div><dt>Confirmed annual rebate</dt><dd>{money(costs.rebate)}</dd></div>}
-      {appliedGrant > 0 && <div><dt>One-time grant applied</dt><dd>{money(appliedGrant)}</dd></div>}
-      <div><dt>Upfront cost after grants</dt><dd>{money(withSupport.upfront)}</dd></div>
+function FinanceBreakdown({ estimate, costs }: { estimate: Estimate; costs: FinanceInputs }) {
+  const { withSupport, avoidedSpend, appliedGrant, replacedLitres } = estimate;
+  const receivedRebates = withSupport.timeline.reduce((sum, point) => sum + point.rebate, 0);
+  const annualVolume = (replacedLitres / 1000).toLocaleString("en-IN", { maximumFractionDigits: 3 });
+
+  return <section className="glass-panel finance-card finance-breakdown" aria-labelledby="finance-math-heading">
+    <div className="finance-card-heading"><div><h2 id="finance-math-heading"><Calculator size={20} /> How we got this</h2><p>{costs.years}-year undiscounted cash totals</p></div></div>
+    <dl className="finance-ledger">
+      <div><dt>Water purchases avoided<small>{annualVolume} kL/yr × {tariff(costs.waterRate)} × {costs.years} years</small></dt><dd>{money(avoidedSpend * costs.years)}</dd></div>
+      {costs.rebate > 0 && <div><dt>Confirmed rebates<small>{money(costs.rebate)}/yr for {Math.min(costs.rebateYears ?? costs.years, costs.years)} years</small></dt><dd>{money(receivedRebates)}</dd></div>}
+      <div><dt>Upkeep<small>{money(costs.maintenance)}/yr × {costs.years} years</small></dt><dd>{money(-costs.maintenance * costs.years)}</dd></div>
+      <div><dt>Upfront paid<small>{money(costs.installation)} quote{appliedGrant > 0 ? " − " + money(appliedGrant) + " grant" : ""}</small></dt><dd>{money(-withSupport.upfront)}</dd></div>
     </dl>
-    <FlowChart baseline={baseline} withSupport={withSupport} years={costs.years} hasSupport={hasSupport} />
-    <p className="finance-help">This comparison repeats the same rainfall, usage, rates, and upkeep each year. It excludes financing, replacements, inflation, and the time value of money.</p>
+    <div className="finance-ledger-total"><span>{resultLabel(withSupport.net)}</span><strong>{money(withSupport.net)}</strong></div>
+    <p className="finance-help">{withSupport.roi === null ? "A percentage return needs an upfront cost above ₹0." : "Simple ROI = " + money(withSupport.net) + " ÷ " + money(withSupport.upfront) + " × 100 = " + percent(withSupport.roi) + "."}</p>
+    <details className="finance-disclosure">
+      <summary>Model assumptions</summary>
+      <p className="finance-help">The model repeats the monthly water supply and prices each year. Payback marks when the cash balance recovers and stays non-negative through the projection. The estimate interpolates within that year.</p>
+      <p className="finance-help">Present value discounts each year’s net cash. The estimate uses constant prices and excludes financing and major replacements.</p>
+    </details>
   </section>;
 }
 
-export function FinancePanel({ costs, update, location, roofArea, tank, supplied, rainfallLabel }: FinanceProps) {
-  const comparison = estimateFinance(supplied, costs);
-  const { withSupport, replacedLitres } = comparison;
-  const hasSupport = comparison.appliedGrant > 0 || costs.rebate > 0;
-  const timing = withSupport.payback !== null && withSupport.payback > costs.years;
+export function FinancePanel({ costs, estimate, update, location, roofArea, tank, supplied, rainfallLabel, supply }: FinanceProps) {
+  const { withSupport, replacedLitres } = estimate;
+  const hasSupport = estimate.appliedGrant > 0 || costs.rebate > 0;
 
-  function field(key: keyof FinanceInputs) {
-    return <NumberField key={key} {...FINANCE_FIELDS[key]} value={costs[key]} onChange={(amount) => update({ [key]: amount })} />;
+  function field(key: keyof FinanceInputs, fallback = 0) {
+    return <NumberField key={key} {...FINANCE_FIELDS[key]} value={costs[key] ?? fallback} onChange={(value) => update({ [key]: value })} />;
   }
 
   return <div className="finance-workspace">
-    <section className="workspace-summary finance-stats" aria-label="Finance estimates">
-      <article className="workspace-primary-stat">
-        <div><IndianRupee size={19} /><span>Annual net savings</span></div>
-        <strong className={withSupport.annual < 0 ? "finance-negative" : undefined}>{money(withSupport.annual)}</strong>
-        <p>{hasSupport ? "After upkeep, including confirmed rebate amounts" : "After upkeep, before any financial support"}</p>
-      </article>
-      <article className="workspace-stat">
-        <div><span>Simple payback</span></div>
-        <strong className="finance-payback">{paybackLabel(withSupport.payback)}</strong>
-        <p>{withSupport.payback === null ? "Annual savings do not cover upkeep" : timing ? "Beyond your comparison period" : "Time to recover your upfront cost"}</p>
-      </article>
-      <article className="workspace-stat">
-        <div><span>Net return in {costs.years} years</span></div>
+    <section className="finance-outlook" aria-labelledby="finance-outlook-heading">
+      <div className="finance-outlook-total">
+        <h2 id="finance-outlook-heading"><IndianRupee size={18} /> {resultLabel(withSupport.net)}</h2>
         <strong className={withSupport.net < 0 ? "finance-negative" : undefined}>{money(withSupport.net)}</strong>
-        <p>{withSupport.roi === null ? "Percent ROI unavailable at ₹0 upfront" : percent(withSupport.roi) + " simple ROI"}</p>
-      </article>
+        <p>After installation and upkeep, over {costs.years} years</p>
+        <div className="finance-hero-actions">
+          <span className="finance-assumption-label">{usesExampleCosts(costs) ? "Using example costs" : "Using your cost inputs"}</span>
+          <button className="workspace-inline-action" type="button" onClick={() => {
+            const heading = document.getElementById("finance-inputs");
+            heading?.focus({ preventScroll: true });
+            heading?.scrollIntoView({ block: "start" });
+          }}>Edit assumptions</button>
+        </div>
+      </div>
+      <dl className="finance-outlook-kpis">
+        <div><dt>Year-one net savings</dt><dd>{money(withSupport.annual)}</dd><small>{costs.rebate > 0 ? "After upkeep and rebate" : "After annual upkeep"}</small></div>
+        <div><dt>Simple payback</dt><dd>{paybackLabel(withSupport.payback)}</dd><small>{withSupport.payback === null ? "Within " + costs.years + " years" : "Time to recover upfront cost"}</small></div>
+        <div><dt>Simple ROI</dt><dd>{withSupport.roi === null ? "—" : percent(withSupport.roi)}</dd><small>Over {costs.years} years</small></div>
+        <div><dt>Net present value</dt><dd>{money(withSupport.npv)}</dd><small>At {costs.discountRate ?? 0}% annual discount</small></div>
+      </dl>
     </section>
-
     <section className="glass-panel finance-water" aria-label="Rainwater used in the calculation">
       <span className="finance-water-icon"><Droplets size={23} /></span>
-      <div><strong>{fmt(supplied)} L/year of usable rainwater</strong>
-        <p>{fmt(roofArea)} m² roof · {fmt(tank)} L tank · {rainfallLabel}</p></div>
-      <p><strong>{fmt(replacedLitres)} L/year</strong> replaces water you would pay for. Rebates affect cost. Your roof and tank determine the water yield.</p>
+      <div><strong>{fmt(supplied)} L/year of usable rainwater</strong><p>{fmt(roofArea)} m² roof · {fmt(tank)} L tank · {rainfallLabel}</p></div>
+      <p><strong>{fmt(replacedLitres)} L/year</strong> replaces water you would have paid for.</p>
     </section>
-
     <div className="finance-layout">
-      <section className="glass-panel finance-section" aria-labelledby="finance-inputs">
-        <div className="workspace-section-heading"><IndianRupee size={22} /><h2 id="finance-inputs">Costs and usage</h2></div>
-        <p className="finance-help">Starting values are examples. Use your installer quote and the price you avoid for each 1,000 L. For a flat or free bill, enter ₹0 unless you reduce another paid supply.</p>
-        <div className="finance-fields">{costFields.map(field)}</div>
-        <details className="finance-support" open={costs.grant > 0 || costs.rebate > 0 || undefined}>
+      <CashFlowChart estimate={estimate} hasSupport={hasSupport} discountRate={costs.discountRate ?? 0} />
+      <FinanceBreakdown estimate={estimate} costs={costs} />
+    </div>
+    <div className="finance-layout">
+      <MonthlySavingsChart estimate={estimate} />
+      <section className="glass-panel finance-card" aria-labelledby="finance-inputs">
+        <div className="finance-card-heading"><div><h2 id="finance-inputs" tabIndex={-1}><Calculator size={20} /> Costs and usage</h2><p>Use your installer quote and what you pay for the last 1,000 L of water on your bill. Use ₹0 for flat or free water.</p></div></div>
+        <div className="finance-fields">{field("installation")}{field("maintenance")}{field("waterRate")}{field("paidShare")}{field("years")}{field("discountRate")}</div>
+        <label className="finance-cap"><input type="checkbox" checked={costs.monthlyPaidLimit !== undefined} onChange={(event) => update({ monthlyPaidLimit: event.currentTarget.checked ? 0 : undefined })} /> Limit paid water using my bill</label>
+        {costs.monthlyPaidLimit !== undefined && <div className="finance-fields">{field("monthlyPaidLimit")}</div>}
+        <details className="finance-disclosure" open={hasSupport || undefined}>
           <summary>Confirmed grants and rebates</summary>
-          <div className="finance-fields">{field("grant")}{field("rebate")}</div>
-          <p className="finance-help">Enter confirmed amounts for {location.name}. Use the extra annual rebate attributable to rainwater harvesting.</p>
-          {costs.grant > costs.installation && <p className="finance-help">The grant applied is capped at the installation cost.</p>}
+          <div className="finance-fields">{field("grant")}{field("rebate")}{costs.rebate > 0 && field("rebateYears", costs.years)}</div>
+          <p className="finance-help">Use confirmed benefits for {location.name}. Annual rebates count for the entered term.</p>
+          {costs.grant > costs.installation && <p className="finance-help">The estimate applies up to {money(costs.installation)} of the entered grant.</p>}
         </details>
       </section>
-      <AnnualBreakdown comparison={comparison} costs={costs} />
     </div>
-    <FinanceSchemes location={location} costs={costs} supplied={supplied} />
+    <FinanceSchemes location={location} costs={costs} supply={supply} />
   </div>;
 }

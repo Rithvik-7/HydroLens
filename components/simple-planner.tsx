@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { ArrowDownToLine, BookOpen, Check, IndianRupee, CloudRain, Droplets, FileText, House, Layers3, MapPin, Save, Sparkles, Upload, Waves } from "lucide-react";
 import { AIWaterAdvisor } from "@/components/ai-water-advisor";
-import { FinancePanel } from "@/components/finance-panel";
+import { FinancePanel, OverviewFinance } from "@/components/finance-panel";
 import { Assumptions, CompareStorage, FieldNotes, NumberField, RainChart, StorageCard } from "@/components/planner-panels";
 import { ForecastPanel, LocationPicker } from "@/components/planner-weather";
 import { RoofMap } from "@/components/roof-map";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { assetPath } from "@/lib/assets";
-import { DEFAULT_FINANCE, type FinanceInputs } from "@/lib/finance";
+import { DEFAULT_FINANCE, estimateFinance, type FinanceInputs } from "@/lib/finance";
 import { DEFAULT_INPUTS, PROFILES, fmt, recommendStorage, simulate, validateInputs, type PlanningInputs } from "@/lib/hydrology";
 import { downloadText, reportHtml } from "@/lib/report";
 import { parseScenario, SCENARIO_STORAGE_KEY, type SavedScenario } from "@/lib/scenario";
@@ -49,7 +49,7 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
 
   const { inputs } = scenario;
   const finance = scenario.finance ?? DEFAULT_FINANCE;
-  const reportFinance = view === "finance" ? finance : scenario.finance;
+  const reportFinance = view === "finance" || view === "overview" ? finance : scenario.finance;
   const profile = PROFILES.find((p) => p.id === scenario.profile) ?? PROFILES[0];
   const location = scenario.location ?? profileLocation(profile);
   const locationLabel = [location.name, location.region].filter(Boolean).join(", ");
@@ -57,6 +57,7 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
   const rainfallLabel = scenario.archiveYear ? scenario.archiveYear + " Open-Meteo rainfall" : customRain ? "Entered rainfall" : profile.city + " sample rainfall";
   const year = lastCompleteRainfallYear();
   const result = useMemo(() => simulate(inputs), [inputs]);
+  const financeEstimate = useMemo(() => estimateFinance(result.monthly, finance), [result.monthly, finance]);
   const suggestedTank = useMemo(() => recommendStorage(inputs).recommended?.tank ?? null, [inputs]);
 
   const cancelRainLoad = useCallback(() => {
@@ -115,7 +116,7 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
     setScenario((current) => ({
       ...current, profile: sample.id, location: next, archiveYear: undefined,
       inputs: { ...current.inputs, rain: [...sample.rain] },
-      finance: newCity && current.finance ? { ...current.finance, grant: 0, rebate: 0 } : current.finance,
+      finance: newCity && current.finance ? { ...current.finance, grant: 0, rebate: 0, rebateYears: undefined } : current.finance,
     }));
     setNotice(newCity && (finance.grant || finance.rebate) ? "The location changed. Confirmed grants and rebates were reset." : "");
   }
@@ -209,6 +210,7 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
             <button className="workspace-inline-action" onClick={() => navigate("learn")}>Review rainfall</button>
           </article>
         </section>
+        <OverviewFinance costs={finance} estimate={financeEstimate} onOpen={() => navigate("finance")} />
       </>}
 
       <div className={"workspace-grid " + (view === "roof" ? "workspace-roof-grid" : "")} hidden={view !== "overview" && view !== "roof"}>
@@ -240,7 +242,7 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
         <CompareStorage inputs={inputs} update={update} />
       </div>}
 
-      {view === "finance" && <FinancePanel costs={finance} update={updateFinance} location={location} roofArea={inputs.area} tank={inputs.tank} supplied={result.supplied} rainfallLabel={rainfallLabel} />}
+      {view === "finance" && <FinancePanel costs={finance} estimate={financeEstimate} update={updateFinance} location={location} roofArea={inputs.area} tank={inputs.tank} supplied={result.supplied} rainfallLabel={rainfallLabel} supply={result.monthly} />}
 
       {view === "advisor" && <AIWaterAdvisor inputs={inputs} city={location.name} neighborhood={location.region} annualCollection={result.annualHarvest} waterSupplied={result.supplied} overflow={result.overflow} demandMet={result.coverage} suggestedTank={suggestedTank} rainfallLabel={rainfallLabel} />}
 
