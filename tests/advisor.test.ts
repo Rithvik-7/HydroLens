@@ -30,9 +30,16 @@ test('advisor maps provider failures to actionable messages without exposing key
   const blocked=await answerQuestion(body,"test-key");
   assert.equal(blocked.status,403);
   assert.match(blocked.data.error!,/permissions/);
-  globalThis.fetch=async ()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Rain forms when atmospheric water condenses."}]}}]}),{status:200});
-  const reply=await answerQuestion(body,"test-key");
+  let attempts=0;
+  globalThis.fetch=async (url)=>{
+    assert.match(String(url),/\/models\/gemini-3\.5-flash-lite:generateContent$/);
+    if (++attempts===1) return new Response(null,{status:503});
+    return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Internal reasoning",thought:true},{text:"Rain forms when atmospheric water condenses."}]}}]}),{status:200});
+  };
+  const reply=await answerQuestion(body,"test-key","models/gemini-3.1-flash-lite-preview");
   assert.equal(reply.status,200);
+  assert.equal(attempts,2);
   assert.match(reply.data.answer!,/condenses/);
+  assert.doesNotMatch(reply.data.answer!,/Internal reasoning/);
  }finally{globalThis.fetch=original;}
 });

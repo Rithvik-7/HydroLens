@@ -115,4 +115,7 @@ const exactRupees = new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0,
 });
 export const tariff = (amount: number) => exactRupees.format(amount);
-export const resultLabel = (amount: number) => Math.round(amount) === 0 ? "Net at break-even" : amount > 0 ? "Projected net profit" : "Projected net loss";
+export const resultLabel = (amount: number) => Math.round(amount) === 0 ? "Net at break-even" : amount > 0 ? "Projected net savings" : "Investment still to recover";
+
+export const recoveryAmount = (amount: number) => money(Math.abs(amount));
+export const recoverySummary = (amount: number) => resultLabel(amount) + " · " + recoveryAmount(amount);

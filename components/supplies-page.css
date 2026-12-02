@@ -1,0 +1,27 @@
+.supplies-workspace { display:grid; gap:18px; }
+.supplies-workspace>.glass-panel { padding:clamp(16px,3vw,30px); }
+.supplies-workspace h2 { font-family:"Hydro Editorial",Georgia,serif; font-size:clamp(1.7rem,3vw,2.35rem); line-height:1.15; color:#fff1d4; }
+.supplies-workspace h3 { color:#fff1d4; font-weight:650; line-height:1.3; }
+.supplies-workspace p { margin:.5rem 0; color:#e1d9cc; line-height:1.55; }
+.supplies-location { display:grid; grid-template-columns:.9fr 1.3fr; align-items:start; gap:24px; }
+.supplies-gold,.supplies-source>span { color:#f4c788; }
+.supplies-location form { min-width:0; }
+.supplies-location label { display:block; margin-bottom:.5rem; font-weight:650; }
+.supplier-search-row { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+.supplier-search-row input { min-width:0; flex:1 1 180px; color:#fff5e0; background:#121e30; border:1px solid #debf8e65; border-radius:10px; padding:.65rem .8rem; min-height:44px; }
+.supplier-search-row input::placeholder { color:#bec0ca; }
+.supplier-search-tools,.supplier-links { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:.65rem; }
+.supplier-search-tools button,.supplier-links a { display:inline-flex; align-items:center; gap:6px; }
+.supplies-categories { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px; }
+.supplies-categories button { border:1px solid #debf8e65; border-radius:9px; min-height:44px; padding:7px 13px; color:#fff1d4; text-align:left; background:#172235; }
+.supplies-categories button[aria-pressed=true] { color:#1a2434; background:#f2c485; border-color:#f2c485; font-weight:700; }
+.supply-section { background:#152236; border-left:3px solid #dfad69; padding:13px 16px; border-radius:0 10px 10px 0; }
+.supplier-links a { color:#f9d5a0; font-weight:650; text-decoration:underline; text-underline-offset:3px; }
+.supplies-source { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px 12px; margin:18px 0 10px; }
+.supplies-source>span,.supplier-card small,.supplies-note { font-size:.875rem; }
+.supplier-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:10px; }
+.supplier-card { min-width:0; overflow-wrap:anywhere; border:1px solid #ddc39a38; padding:14px 16px; border-radius:12px; background:#1a283f; }
+.supplier-card small { color:#f3cd9b; }
+.supplies-directory .supplies-note { margin-top:16px; border-top:1px solid #debf8e44; padding-top:12px; }
+.supplies-export { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; }
+@media(max-width:720px) { .supplies-location { grid-template-columns:1fr; gap:14px; } }

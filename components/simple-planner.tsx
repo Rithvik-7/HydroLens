@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { ArrowDownToLine, BookOpen, Check, IndianRupee, CloudRain, Droplets, FileText, House, Layers3, MapPin, Pause, Play, Save, Sparkles, Sun, Upload, Waves } from "lucide-react";
+import { ArrowDownToLine, BookOpen, Check, IndianRupee, CloudRain, Droplets, FileText, House, Layers3, MapPin, Pause, Play, Save, Sparkles, Sun, Upload, Waves, Wrench, FileDown } from "lucide-react";
 import { ClimateHistory } from "./climate-history";
 import { RoofDetails } from "./roof-details";
 import { TankStudio } from "./tank-studio";
 import { RainRehearsal, StormTest, WaterYear } from "./plan-experiments";
 import { SolarDesign } from "./solar-design";
 import { SystemOverview, BatteryPlanner } from "./system-overview";
-import { solarOutput, solarArray, rainCatchment, startingGeneration } from "@/lib/solar-plan";
+import { solarOutput, solarArray, rainCatchment, startingGeneration, batterySizing } from "@/lib/solar-plan";
 import type { SolarHistory } from "@/lib/solar-history";
 import { HybridFinanceSummary, SolarFinance } from "./solar-finance";
 import { DEFAULT_SOLAR_FINANCE, estimateSolarFinance, hybridReturn, type SolarFinanceInputs } from "@/lib/solar-finance";
@@ -24,7 +24,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { assetPath } from "@/lib/assets";
 import { DEFAULT_FINANCE, estimateFinance, type FinanceInputs } from "@/lib/finance";
 import { DEFAULT_INPUTS, PLANNING_RUNOFF, PROFILES, fmt, recommendStorage, simulate, validateInputs, type PlanningInputs } from "@/lib/hydrology";
-import { downloadText, reportHtml } from "@/lib/report";
+import { downloadText } from "@/lib/report";
+import type { SupplierArea } from "@/lib/supplies";
+import { SuppliesPage } from "./supplies-page";
 import { parseScenario, SCENARIO_STORAGE_KEY, type SavedScenario } from "@/lib/scenario";
 import { getArchivedRain, lastCompleteRainfallYear, LOCATIONS, type PlanningLocation } from "@/lib/weather";
 import { FloatingSky, SkyCompanion } from "./sky-companion";
@@ -38,11 +40,12 @@ const views = {
   learn: { label: "Rainfall", icon: CloudRain, heading: "Understand your rainfall" },
   storage: { label: "Storage", icon: Waves, heading: "Keep water. Store sunshine." },
   finance: { label: "Finance", icon: IndianRupee, heading: "Savings and payback" },
+  supplies: { label: "Supplies & installers", icon: Wrench, heading: "Take your plan off the page" },
   advisor: { label: "Advisor", icon: Sparkles, heading: "A little clarity, with Dew" },
 };
 type View = keyof typeof views;
 const viewIds = Object.keys(views) as View[];
-const tabViews: View[] = ["overview","roof","canopy","learn","storage","finance","advisor"];
+const tabViews: View[] = ["overview","roof","canopy","learn","storage","finance","supplies","advisor"];
 const initialScenario: SavedScenario = { schemaVersion: 1, profile: "bengaluru", inputs: DEFAULT_INPUTS };
 type ArchiveRequest = { controller: AbortController; location: PlanningLocation };
 const areaFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
@@ -57,6 +60,8 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
   const [scenario, setScenario] = useState<SavedScenario>(initialScenario);
   const [locationOpen, setLocationOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [supplierSite, setSupplierSite] = useState<{ key: string; area: SupplierArea }>();
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState("");
@@ -76,6 +81,8 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
   const reportFinance = finance;
   const profile = PROFILES.find((p) => p.id === scenario.profile) ?? PROFILES[0];
   const location = scenario.location ?? profileLocation(profile);
+  const siteKey = [location.name, location.region, location.latitude, location.longitude].join("|");
+  const site = supplierSite?.key === siteKey ? supplierSite.area : { city: location.name, region: location.region, area: "" };
   const solarKey = [location.latitude,location.longitude,roof.solarTilt??15,roof.solarDirection??"South"].join("|");
   const solarData = solarHistory?.key === solarKey ? solarHistory.data : null;
   const historicalGeneration = solarOutput(solarData, usableRoofArea, roof);
@@ -172,6 +179,7 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
   }, [cancelRainLoad]);
 
   function selectLocation(next: PlanningLocation) {
+    setSupplierSite(undefined);
     cancelRainLoad();
     const sample = PROFILES.find((p) => p.city === next.name) ?? PROFILES[0];
     const newCity = location.name !== next.name || location.region !== next.region;
@@ -226,9 +234,33 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
       const restored = parseScenario(JSON.parse(await file.text()));
       cancelRainLoad();
       setScenario(restored);
+      setSupplierSite(undefined);
       setNotice("Scenario imported.");
     } catch (error) {
       setNotice(error instanceof SyntaxError ? "This file contains invalid JSON." : error instanceof Error ? error.message : "This scenario could not be opened.");
+    }
+  }
+
+  async function downloadProject() {
+    if (reportBusy) return;
+    setReportBusy(true);
+    const hours = roof.backupHours ?? 6;
+    const modules = roof.batteryModules ?? Math.min(200, batterySizing(roof.backupLoadKw ?? .5, hours, 0).recommended);
+    try {
+      const { projectPdf } = await import("@/lib/project-pdf");
+      projectPdf({
+        site, building: roof.building, grossRoof: scenario.inputs.area, catchment: inputs.area,
+        tank: inputs.tank, tankType: roof.tankType, waterUse: roof.use, waterSupply: result.supplied,
+        waterDemand: result.demand, rainfall: rainfallLabel, panels: array.panels, solarKwp,
+        direction: roof.solarDirection ?? "South", tilt: roof.solarTilt ?? 15, generation: solarGeneration,
+        solarSource, electricityDemand: (roof.monthlyElectricity ?? 250) * 12, batteryUnits: modules, backupHours: hours,
+        years: finance.years, water: financeEstimate.withSupport, solar: solarReturn,
+      }).save("HydroLens-Project-Blueprint.pdf");
+    } catch {
+      setReportOpen(false);
+      setNotice("The PDF could not be generated. Try downloading it again.");
+    } finally {
+      setReportBusy(false);
     }
   }
 
@@ -260,8 +292,8 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
     <main data-view={view} className="workspace-main" id="workspace-main" ref={main} tabIndex={-1}>
       <div className="workspace-title-row">
         <svg className="workspace-orbit" viewBox="0 0 250 140" fill="none" aria-hidden="true"><ellipse cx="124" cy="75" rx="112" ry="38" transform="rotate(-17 124 75)" stroke="currentColor"/><circle cx="165" cy="43" r="26" fill="currentColor" fillOpacity=".12" stroke="currentColor"/><circle className="workspace-orbit-dot" cx="38" cy="99" r="4" fill="currentColor"/><path d="M98 45C94 51 87 58 87 64a11 11 0 0 0 22 0c0-6-7-13-11-19Z" stroke="currentColor"/></svg>
-        <div key={view}><div className="workspace-kicker">{view === "overview" ? "Planning overview" : views[view].label + " workspace"}</div><h1>{views[view].heading}</h1><p className="workspace-intro">{{overview:"One connected plan for your roof, electricity and water.",roof:"Measure the space. We’ll connect it to your solar and water estimates.",canopy:"Choose your panel footprint, then explore what your location can supply.",learn:"See the seasons behind your supply and test a drier year.",storage:"Explore tank capacity and battery backup around your actual needs.",finance:"Follow the costs, savings and assumptions behind your plan.",advisor:"Explore your numbers and ask about the next step."}[view]}</p></div>
-        <SkyCompanion kind={view}/>
+        <div key={view}><div className="workspace-kicker">{view === "overview" ? "Planning overview" : views[view].label + " workspace"}</div><h1>{views[view].heading}</h1><p className="workspace-intro">{{overview:"One connected plan for your roof, electricity and water.",roof:"Measure the space. We’ll connect it to your solar and water estimates.",canopy:"Choose your panel footprint, then explore what your location can supply.",learn:"See the seasons behind your supply and test a drier year.",storage:"Explore tank capacity and battery backup around your actual needs.",finance:"Follow the costs, savings and assumptions behind your plan.",supplies:"Find the materials and trades you need near your project address.",advisor:"Explore your numbers and ask about the next step."}[view]}</p></div>
+        <SkyCompanion kind={view === "supplies" ? "roof" : view}/>
         <button className="workspace-location" aria-label={"Change location, " + locationLabel} onClick={() => setLocationOpen(true)}>
           <span className="workspace-location-icon"><MapPin size={19} /></span><span><strong>{location.name}</strong><small>{location.region || "Selected location"}</small></span><span className="workspace-location-change">Change</span>
         </button>
@@ -277,6 +309,8 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
           <section className="glass-panel plan-experiment overview-setup"><h2>Your setup</h2>
             <button onClick={() => navigate("roof")}><House size={20}/><span>Connected rain catchment<strong>{areaFormat.format(inputs.area)} m²</strong></span><small>Measure roof</small></button>
             <button onClick={() => navigate("storage")}><Waves size={20}/><span>Tank capacity<strong>{fmt(inputs.tank)} L</strong></span><small>Test storage</small></button>
+            <button onClick={() => navigate("supplies")}><Wrench size={20}/><span>Find supplies & installers</span></button>
+            <button onClick={() => void downloadProject()} disabled={reportBusy}><FileDown size={20}/><span>{reportBusy ? "Preparing PDF…" : "Download project PDF"}</span></button>
             <button onClick={() => openDew("What should I improve in this plan first?")}><Sparkles size={20}/><span>Ask Dew about this plan</span></button>
           </section>
         </div>
@@ -315,6 +349,9 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
       {view === "finance" && <div className="finance-workspace"><HybridFinanceSummary solar={solarReturn} source={solarSource} years={finance.years} water={financeEstimate.withSupport} waterCoverage={result.coverage} onSolar={()=>navigate("canopy")}/><FinancePanel costs={finance} estimate={financeEstimate} update={updateFinance} location={location}
         roofArea={inputs.area} tank={inputs.tank} supplied={result.supplied} rainfallLabel={rainfallLabel} supply={result.monthly} budget={costEstimate} /><SolarFinance result={solarReturn} region={location.region} source={solarSource} years={finance.years} inputs={solarFinance} update={updateSolarFinance}/></div>}
 
+      {view === "supplies" && <SuppliesPage key={siteKey} area={site} onArea={area => setSupplierSite({ key: siteKey, area })}
+        onDownload={() => void downloadProject()} downloading={reportBusy} tank={inputs.tank} panels={array.panels} catchment={inputs.area} />}
+
       {view === "advisor" && <AIWaterAdvisor inputs={inputs} city={location.name} annualCollection={result.annualHarvest} waterSupplied={result.supplied} overflow={result.overflow} demandMet={result.coverage} suggestedTank={suggestedTank} rainfallLabel={rainfallLabel} solar={solarGeneration} source={solarSource} kwp={solarKwp} />}
 
       <input ref={importInput} type="file" accept=".json,application/json" className="sr-only" aria-label="Choose a HydroLens scenario file" onChange={importScenario} />
@@ -324,8 +361,8 @@ export default function Planner({ initialView = "overview" }: { initialView?: Vi
     <LocationPicker open={locationOpen} onOpenChange={setLocationOpen} onSelect={selectLocation} />
     <Dialog open={reportOpen} onOpenChange={setReportOpen}><DialogContent className="hydro-dialog workspace-dialog report-dialog">
       <DialogHeader><DialogTitle>Export your plan</DialogTitle><DialogDescription>{locationLabel} · {rainfallLabel}</DialogDescription></DialogHeader>
-      <div className="report-preview"><FileText size={24} /><div><strong>HydroLens planning report</strong><span>{reportFinance ? "Includes the finance estimate, water balance and monthly data." : "Water balance, monthly data and assumptions."} Open the HTML report to print or save as PDF.</span></div></div>
-      <button className="button primary" onClick={() => downloadText(reportHtml(inputs, locationLabel, customRain, scenario.archiveYear, reportFinance, scenario.rainfallSource,{generation:solarGeneration,kwp:solarKwp,source:solarSource,result:solarReturn,years:finance.years}, {gross:scenario.inputs.area,...catchment}), "HydroLens-planning-report.html", "text/html;charset=utf-8")}><ArrowDownToLine size={17} />Download report</button>
+      <div className="report-preview"><FileText size={24} /><div><strong>HydroLens project blueprint</strong><span>Three pages covering your location, supply, installation, costs and sourcing contacts.</span></div></div>
+      <button className="button primary" disabled={reportBusy} onClick={() => void downloadProject()}><ArrowDownToLine size={17} />{reportBusy ? "Preparing PDF…" : "Download project PDF"}</button>
       <button className="button secondary" onClick={() => downloadText(JSON.stringify({ ...scenario, finance: reportFinance, results: result }, null, 2), "HydroLens-scenario.json", "application/json")}><Check size={16} />Download editable scenario</button>
     </DialogContent></Dialog>
   </div>;

@@ -2,6 +2,29 @@ import { simulate, recommendStorage, type PlanningInputs } from '../lib/hydrolog
 import {getForecast,validLocation,type Forecast} from "../lib/weather.ts";
 const weatherCache=new Map<string,{at:number;forecast:Forecast}>();
 const languages: Record<string,string> = {en:"English",kn:"Kannada",hi:"Hindi",ta:"Tamil",te:"Telugu",bn:"Bengali"};
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+export function resolveGeminiModel(configured?: string) {
+  const model = configured?.trim().replace(/^models\//, "");
+  return !model || model === "gemini-3.1-flash-lite-preview" ? DEFAULT_GEMINI_MODEL : model;
+}
+
+async function requestGemini(model: string, key: string, payload: ReturnType<typeof prepareRequest>) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+  const init = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(payload),
+  };
+  try {
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(18000) });
+    if (![502, 503, 504].includes(response.status)) return response;
+    await response.body?.cancel();
+  } catch (cause) {
+    if (!(cause instanceof TypeError) && !(cause instanceof Error && cause.name === "TimeoutError")) throw cause;
+  }
+  return fetch(url, { ...init, signal: AbortSignal.timeout(24000) });
+}
 
 export function prepareRequest(body: unknown) {
   if (!body || typeof body !== 'object') throw Error('Invalid request');
@@ -28,7 +51,7 @@ Page context ${contextText}.`}]},
   };
 }
 
-export async function answerQuestion(body: unknown, key: string, model = "gemini-3.1-flash-lite-preview") {
+export async function answerQuestion(body: unknown, key: string, configuredModel?: string) {
   prepareRequest(body);
   if (!key) return {status:503, data:{code:"MISSING_KEY",error:"Gemini API key is missing. Add GEMINI_API_KEY to .env.local and restart the local server."}};
   try {
@@ -42,11 +65,13 @@ export async function answerQuestion(body: unknown, key: string, model = "gemini
       enriched={...(body as object),context:{...request.context,weather:cached?{source:"Open-Meteo",retrievedAt:new Date(cached.at).toISOString(),...cached.forecast}:{status:"Live weather unavailable"}}};
     }
     const payload=prepareRequest(enriched);
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent", {
-      method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":key},
-      body:JSON.stringify(payload), signal:AbortSignal.timeout(25000),
-    });
+    const model = resolveGeminiModel(configuredModel);
+    const response = await requestGemini(model, key, payload);
     if (!response.ok) {
+      const providerError = await response.json().catch(() => null) as {error?:{details?: {reason?:string}[]}} | null;
+      if (providerError?.error?.details?.some(detail => detail.reason === "API_KEY_INVALID" || detail.reason === "API_KEY_EXPIRED")) {
+        return {status:response.status, data:{code:"INVALID_KEY",error:"Google rejected the configured Gemini API key. Update GEMINI_API_KEY on the server and restart it."}};
+      }
       const errors:Record<number,string> = {
         400:"The model rejected the request. Check GEMINI_MODEL and API key configuration.",
         401:"Gemini authentication failed. Replace GEMINI_API_KEY.",
@@ -56,11 +81,11 @@ export async function answerQuestion(body: unknown, key: string, model = "gemini
       };
       return {status:response.status, data:{code:"PROVIDER_"+response.status,error:errors[response.status] ?? "Gemini is temporarily unavailable. Please retry."}};
     }
-    const data = await response.json() as {candidates?:{content?:{parts?:{text?:string}[]}}[]};
-    const answer = data.candidates?.[0]?.content?.parts?.map(part=>part.text??"").join("").trim();
+    const data = await response.json() as {candidates?:{content?:{parts?:{text?:string;thought?:boolean}[]}}[]};
+    const answer = data.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text??"").join("").trim();
     return answer ? {status:200,data:{answer,provider:"Google Gemini"}} : {status:502,data:{error:"Gemini returned an empty answer. Try rephrasing."}};
   } catch (cause) {
     const timeout = cause instanceof Error && cause.name==="TimeoutError";
-    return {status:502,data:{code:timeout?"TIMEOUT":"NETWORK",error:timeout?"Gemini took longer than 25 seconds. Please retry.":"Cannot reach Gemini. Check this computer's DNS, network connection, or proxy."}};
+    return {status:502,data:{code:timeout?"TIMEOUT":"NETWORK",error:timeout?"Gemini did not respond in time. Try sending the question again.":"The advisor server could not reach Gemini. Try sending the question again."}};
   }
 }

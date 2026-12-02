@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { prepareRequest, answerQuestion } from './advisor.ts';
+import { prepareRequest, answerQuestion, resolveGeminiModel } from './advisor.ts';
+import { findSuppliers } from './suppliers.ts';
 
 const defaultOrigins = [
   'https://hydrolens-water-planner.onrender.com', 'https://rithvik-7.github.io',
@@ -28,21 +29,25 @@ createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.writeHead(204); res.end(); return;
   }
-  if (req.url === '/health' && req.method === 'GET') return reply(200, {status: 'ok', configured: Boolean(process.env.GEMINI_API_KEY), provider: 'Google Gemini'});
-  if (req.url !== '/api/chat' || req.method !== 'POST') return reply(404, {error: 'Not found.'});
-  if (!process.env.GEMINI_API_KEY) return reply(503, {error: 'AI is being configured. Please try later.'});
-  if (active >= 5 || !allowed('global', 30) || !allowed(req.socket.remoteAddress || 'unknown', 15)) return reply(429, {error: 'The advisor is busy. Please try again in a minute.'});
+  if (req.url === '/health' && req.method === 'GET') return reply(200, {status: 'ok', configured: Boolean(process.env.GEMINI_API_KEY), provider: 'Google Gemini', model: resolveGeminiModel(process.env.GEMINI_MODEL)});
+  const suppliers = req.url === '/api/suppliers';
+  if ((!suppliers && req.url !== '/api/chat') || req.method !== 'POST') return reply(404, {error: 'Not found.'});
+  if (!suppliers && !process.env.GEMINI_API_KEY) return reply(503, {error: 'AI is being configured. Please try later.'});
+  const bucket = suppliers ? "suppliers" : "chat";
+  if (active >= 5 || !allowed(bucket, 30) || !allowed(bucket + (req.socket.remoteAddress || 'unknown'), 15)) return reply(429, {error: 'Please try again in a minute.'});
   if (!req.headers['content-type']?.startsWith('application/json')) return reply(415, {error: 'JSON required.'});
   let body: unknown;
   try {
     const chunks: Buffer[] = []; let size = 0;
     for await (const chunk of req) {size += chunk.length; if (size > 32000) {reply(413, {error: 'Request too large.'}); return;} chunks.push(chunk);}
     body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    prepareRequest(body);
+    if (!suppliers) prepareRequest(body);
   } catch {return reply(400, {error: 'Please send a valid plan and a question of up to 500 characters.'});}
   active++;
   try {
-    const result = await answerQuestion(body, process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL);
+    const result = suppliers
+      ? await findSuppliers(body, process.env.GOOGLE_PLACES_API_KEY)
+      : await answerQuestion(body, process.env.GEMINI_API_KEY ?? "", process.env.GEMINI_MODEL);
     reply(result.status, result.data);
   } catch {reply(502, {error: "The AI request failed. Please retry."});}
   finally {active--;}

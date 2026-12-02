@@ -5,7 +5,7 @@ import { Calculator, Droplets, IndianRupee, Landmark, Search, TrendingDown, Tren
 import { CashFlowChart, MonthlySavingsChart, ReturnSparkline } from "@/components/finance-charts";
 import { TariffTarget } from "./plan-experiments";
 import { NumberField } from "@/components/planner-panels";
-import { FINANCE_FIELDS, estimateFinance, money, paybackLabel, percent, resultLabel, tariff, usesExampleCosts, type FinanceInputs, type MonthlySupply } from "@/lib/finance";
+import { FINANCE_FIELDS, estimateFinance, money, paybackLabel, percent, resultLabel, recoveryAmount, recoverySummary, tariff, usesExampleCosts, type FinanceInputs, type MonthlySupply } from "@/lib/finance";
 import { NATIONAL_PROGRAM, localScheme, potentialSchemeBenefit, schemeSearch } from "@/lib/harvesting-schemes";
 import { fmt } from "@/lib/hydrology";
 import type { marketEstimate } from "@/lib/roof-profile";
@@ -28,11 +28,11 @@ export function OverviewFinance({ costs, estimate, onOpen }: {
   return <section className="overview-finance" aria-labelledby="overview-finance-heading">
     <div className="overview-finance-main">
       <h2 id="overview-finance-heading"><Icon size={19} /> Water system · {resultLabel(projection.net)}</h2>
-      <div><strong>{money(projection.net)}</strong><span>over {costs.years} years</span></div>
+      <div><strong>{recoveryAmount(projection.net)}</strong><span>over {costs.years} years</span></div>
       <small>{costs.installationMode==="estimate" ? "Based on estimated installation costs" : usesExampleCosts(costs) ? "Based on example costs" : "Based on your finance inputs"}</small>
     </div>
     <dl className="overview-finance-metrics">
-      <div><dt>Year-one net savings</dt><dd>{money(projection.annual)}</dd></div>
+      <div><dt>{projection.annual < 0 ? "First-year upkeep beyond savings" : "Year-one net savings"}</dt><dd>{recoveryAmount(projection.annual)}</dd></div>
       <div><dt>Payback</dt><dd>{paybackLabel(projection.payback)}</dd></div>
     </dl>
     <div className={"overview-finance-chart" + (projection.net < 0 ? " is-negative" : "")}><ReturnSparkline projection={projection} /></div>
@@ -66,7 +66,7 @@ function LocalBenefitPreview({ scheme, costs, supply }: {
       {delhi && <div><dt>Potential grant</dt><dd>{money(benefit.grant)}</dd></div>}
       <div><dt>Potential annual rebate</dt><dd>{money(benefit.rebate)}</dd></div>
       <div><dt>Payback if approved</dt><dd>{paybackLabel(preview.payback)}</dd></div>
-      <div><dt>Net after {costs.years} years if approved</dt><dd>{money(preview.net)}</dd></div>
+      <div><dt>Outlook after {costs.years} years if approved</dt><dd>{recoverySummary(preview.net)}</dd></div>
     </dl> : <p className="finance-help">The published thresholds start at a 100 m² plot. Enter plot area from your property records.</p>}
   </details>;
 }
@@ -112,7 +112,7 @@ function FinanceBreakdown({ estimate, costs }: { estimate: Estimate; costs: Fina
       <div><dt>Upkeep<small>{money(costs.maintenance)}/yr × {costs.years} years</small></dt><dd>{money(-costs.maintenance * costs.years)}</dd></div>
       <div><dt>Upfront paid<small>{money(costs.installation)} quote{appliedGrant > 0 ? " − " + money(appliedGrant) + " grant" : ""}</small></dt><dd>{money(-withSupport.upfront)}</dd></div>
     </dl>
-    <div className="finance-ledger-total"><span>{resultLabel(withSupport.net)}</span><strong>{money(withSupport.net)}</strong></div>
+    <div className="finance-ledger-total"><span>{resultLabel(withSupport.net)}</span><strong>{recoveryAmount(withSupport.net)}</strong></div>
     <p className="finance-help">{withSupport.roi === null ? "A percentage return needs an upfront cost above ₹0." : "Simple ROI = " + money(withSupport.net) + " ÷ " + money(withSupport.upfront) + " × 100 = " + percent(withSupport.roi) + "."}</p>
     <details className="finance-disclosure">
       <summary>Model assumptions</summary>
@@ -138,7 +138,7 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
     <section className="finance-outlook" aria-labelledby="finance-outlook-heading">
       <div className="finance-outlook-total">
         <h2 id="finance-outlook-heading"><IndianRupee size={18} /> Water system · {resultLabel(withSupport.net)}</h2>
-        <strong className={withSupport.net < 0 ? "finance-negative" : undefined}>{money(withSupport.net)}</strong>
+        <strong>{recoveryAmount(withSupport.net)}</strong>
         <p>Water system installation and upkeep over {costs.years} years. Solar costs and electricity savings are excluded.</p>
         <div className="finance-hero-actions">
           <span className="finance-assumption-label">{costs.installationMode==="estimate" ? "Using a market budget estimate" : usesExampleCosts(costs) ? "Using example costs" : "Using your cost inputs"}</span>
@@ -150,7 +150,7 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
         </div>
       </div>
       <dl className="finance-outlook-kpis">
-        <div><dt>Year-one net savings</dt><dd>{money(withSupport.annual)}</dd><small>{costs.rebate > 0 ? "After upkeep and rebate" : "After annual upkeep"}</small></div>
+        <div><dt>{withSupport.annual < 0 ? "First-year upkeep beyond savings" : "Year-one net savings"}</dt><dd>{recoveryAmount(withSupport.annual)}</dd><small>{costs.rebate > 0 ? "After upkeep and rebate" : "After annual upkeep"}</small></div>
         <div><dt>Simple payback</dt><dd>{paybackLabel(withSupport.payback)}</dd><small>{withSupport.payback === null ? "Within " + costs.years + " years" : "Time to recover upfront cost"}</small></div>
         <div><dt>Simple ROI</dt><dd>{withSupport.roi === null ? "—" : percent(withSupport.roi)}</dd><small>Over {costs.years} years</small></div>
         <div><dt>Net present value</dt><dd>{money(withSupport.npv)}</dd><small>At {costs.discountRate ?? 0}% annual discount</small></div>
