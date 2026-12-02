@@ -1,7 +1,7 @@
 "use client";
 import { Sun, Landmark } from "lucide-react";
 import { NumberField } from "./planner-panels";
-import { money, percent, paybackLabel, resultLabel, type CashFlow } from "@/lib/finance";
+import { money, percent, paybackLabel, resultLabel, recoveryAmount, recoverySummary, type CashFlow } from "@/lib/finance";
 import { hybridReturn, SOLAR_GUIDELINES, type SolarReturn, type SupportMode, type SolarFinanceInputs } from "@/lib/solar-finance";
 import "./solar-finance.css";
 
@@ -11,16 +11,16 @@ export function HybridFinanceSummary({solar,water,years,source,waterCoverage,onS
  const conditional=solar.mode==="estimate"&&solar.support>0;
  return <section className="glass-panel hybrid-finance">
   <div><span>WATER + SOLAR</span><h2>Your household return</h2><p>{source}. {conditional?"Includes estimated PM Surya Ghar support if approved.":solar.support>0?"Includes your entered confirmed solar grant.":"Solar support excluded."}</p></div>
-  <div className="hybrid-finance-values"><strong>{money(combined.net)}<small>{resultLabel(combined.net)} over {years} years</small></strong><p>Water {money(water.net)} · Solar {money(solar.net)}</p></div>
+  <div className="hybrid-finance-values"><strong>{recoveryAmount(combined.net)}<small>{resultLabel(combined.net)} over {years} years</small></strong><p>Water · {recoverySummary(water.net)}<br/>Solar · {recoverySummary(solar.net)}</p></div>
   <dl className="hybrid-ledger">
-   <div><dt>Year-one savings after upkeep</dt><dd>{money(combined.annual)}</dd></div>
+   <div><dt>{combined.annual < 0 ? "First-year upkeep beyond savings" : "Year-one savings after upkeep"}</dt><dd>{recoveryAmount(combined.annual)}</dd></div>
    <div><dt>Combined payback</dt><dd>{paybackLabel(combined.payback)}</dd></div>
    <div><dt>Return on net investment</dt><dd>{combined.roi===null?"—":percent(combined.roi)}</dd></div>
    <div><dt>Net investment after support</dt><dd>{money(combined.upfront)}</dd></div>
    <div><dt>Non-drinking water demand supplied</dt><dd>{percent(waterCoverage)}</dd></div>
    <div><dt>Electricity demand supplied on site</dt><dd>{solar.coverage===null?"No demand entered":percent(solar.coverage)}</dd></div>
   </dl>
-  <small>Net return includes installation, upkeep and the selected support. {conditional&&<>Without the estimated solar subsidy, the {years}-year combined return is {money(combined.net-solar.support)}. </>}The starting solar budget includes a raised-frame allowance. Battery and additional civil work require a quote. Export income, financing and replacements are excluded.</small>
+  <small>Net return includes installation, upkeep and the selected support. {conditional&&<>Without the estimated solar subsidy, the {years}-year outlook is {recoverySummary(combined.net-solar.support).toLowerCase()}. </>}The starting solar budget includes a raised-frame allowance. Battery and additional civil work require a quote. Export income, financing and replacements are excluded.</small>
   <div><button className="workspace-inline-action" onClick={onSolar}>Review solar sizing and sunlight</button></div>
  </section>;
 }
@@ -30,8 +30,8 @@ export function SolarFinance({result,years,inputs,update,source,region}:SolarPro
  const max=Math.max(1,...result.timeline.map(x=>Math.abs(x.balance)));
  const conditional=result.mode==="estimate"&&result.support>0;
  return <>
- <section className="glass-panel solar-money"><div className="solar-money-head"><div><span><Sun size={17}/>SOLAR FINANCE</span><h2>What the array pays back</h2><p>{source}. {conditional?"Projection assumes subsidy approval.":"Projection uses your selected support."}</p></div><strong>{money(result.net)}<small>{resultLabel(result.net)} over {years} years</small></strong></div>
-  <div className="solar-money-stats"><div><span>Installed price before support</span><strong>{money(result.installation)}</strong></div><div><span>{conditional?"Subsidy if approved":"Solar support applied"}</span><strong>{money(result.support)}</strong></div><div><span>Cost after support</span><strong>{money(result.upfront)}</strong></div><div><span>Year-one savings after upkeep</span><strong>{money(result.annual)}</strong></div></div>
+ <section className="glass-panel solar-money"><div className="solar-money-head"><div><span><Sun size={17}/>SOLAR FINANCE</span><h2>What the array pays back</h2><p>{source}. {conditional?"Projection assumes subsidy approval.":"Projection uses your selected support."}</p></div><strong>{recoveryAmount(result.net)}<small>{resultLabel(result.net)} over {years} years</small></strong></div>
+  <div className="solar-money-stats"><div><span>Installed price before support</span><strong>{money(result.installation)}</strong></div><div><span>{conditional?"Subsidy if approved":"Solar support applied"}</span><strong>{money(result.support)}</strong></div><div><span>Cost after support</span><strong>{money(result.upfront)}</strong></div><div><span>{result.annual < 0 ? "First-year upkeep beyond savings" : "Year-one savings after upkeep"}</span><strong>{recoveryAmount(result.annual)}</strong></div></div>
   <p>{Math.round(result.used).toLocaleString("en-IN")} kWh/year displaces purchased electricity. Simple payback is {paybackLabel(result.payback).toLowerCase()} within this projection.</p>
    <div className="solar-money-chart"><div className="solar-money-chart-head"><span>Solar cash balance</span><strong>{money(result.net)}</strong></div><svg viewBox="0 0 1000 170" preserveAspectRatio="none" role="img" aria-label={"Solar cash balance from "+money(-result.upfront)+" initially to "+money(result.net)+" after "+years+" years"}><line x1="0" x2="1000" y1="85" y2="85" stroke="#9fcabb55" strokeDasharray="5 5"/><polyline fill="none" stroke="#e6d38e" strokeWidth="3" vectorEffect="non-scaling-stroke" points={result.timeline.map(p=>(p.year/years*1000)+","+(85-p.balance/max*75)).join(" ")}/></svg><div><span>Installation</span><span>{years} years</span></div></div>
   <details className="solar-money-settings"><summary>Solar costs and assumptions</summary><div className="finance-fields">

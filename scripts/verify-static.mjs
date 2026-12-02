@@ -33,7 +33,7 @@ const bundle = readdirSync(resolve(directory, "assets"))
 for (const feature of ["Catch the sun.", "One canopy. Two harvests.", "Pause scene animation", "Your sun and rain plan", "Your water year",
   "Run a storm over your roof", "Rehearse a drier year", "Try a rain-free spell", "What water price makes it pay?",
   "Your plan with Dew", "One roof. Two harvests.", "Estimated generation", "Canopy footprint",
-  "TANK SIZING INSIGHT", "Dew, your sun and rain companion", "Savings and payback", "Government schemes", "overview/"]) {
+  "TANK SIZING INSIGHT", "Dew, your sun and rain companion", "Savings and payback", "Government schemes", "Supplies & installers", "HydroLens-Project-Blueprint.pdf", "overview/"]) {
   if (!bundle.includes(feature)) throw new Error("Missing product feature: " + feature);
 }
 console.log("Landing, overview, roof and product assets verified for " + (base || "/") + ".");

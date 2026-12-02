@@ -13,7 +13,7 @@ import "./rain-story.css";
 const sections = ["sky", "rooftop", "rain", "sun"] as const;
 const destinations = ["canopy", "storage", "finance"] as const;
 const destinationIcons = [Sun, Waves, IndianRupee];
-const plannerHashes = ["overview", "roof", "canopy", "learn", "finance", "advisor"];
+const plannerHashes = ["overview", "roof", "canopy", "learn", "storage", "finance", "supplies", "advisor"];
 const exampleMonthlySolar = 2600 / 12;
 
 function chapterProgress(offsets: number[], scroll: number) {
