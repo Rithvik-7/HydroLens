@@ -1,5 +1,6 @@
 /** All supplied rainfall profiles are illustrative teaching datasets, not observations. */
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const PLANNING_RUNOFF = 0.8;
 export const DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
 export const PROFILES = [
   {id:"bengaluru",city:"Bengaluru",region:"Karnataka",neighborhood:"Jayanagar",rain:[2,5,15,45,105,115,125,150,210,170,75,18]},
@@ -10,7 +11,7 @@ export type PlanningInputs={area:number;runoff:number;efficiency:number;tank:num
 export const DEFAULT_INPUTS:PlanningInputs={area:186,runoff:.85,efficiency:.9,tank:5000,people:4,dailyPerPerson:80,rain:[...PROFILES[0].rain]};
 export type MonthResult={month:string;rain:number;collected:number;supplied:number;overflow:number;unmet:number;closingStorage:number};
 export function validateInputs(v:PlanningInputs){
- for(const [key,min,max] of [["area",1,100000],["runoff",0,1],["efficiency",0,1],["tank",0,1000000],["people",1,1000],["dailyPerPerson",0,1000]] as const){if(!Number.isFinite(v[key])||v[key]<min||v[key]>max)throw new Error(`Invalid ${key}`);}
+ for(const [key,min,max] of [["area",0,100000],["runoff",0,1],["efficiency",0,1],["tank",0,1000000],["people",1,1000],["dailyPerPerson",0,1000]] as const){if(!Number.isFinite(v[key])||v[key]<min||v[key]>max)throw new Error(`Invalid ${key}`);}
  if(!Number.isInteger(v.people))throw new Error("People must be a whole number.");
  if(!Array.isArray(v.rain)||v.rain.length!==12||Array.from(v.rain).some(x=>!Number.isFinite(x)||x<0||x>3000))throw new Error("Supply twelve monthly rainfall amounts between 0 and 3,000 mm.");
 }

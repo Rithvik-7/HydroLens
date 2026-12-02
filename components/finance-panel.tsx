@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { Calculator, Droplets, IndianRupee, Landmark, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { CashFlowChart, MonthlySavingsChart, ReturnSparkline } from "@/components/finance-charts";
+import { TariffTarget } from "./plan-experiments";
 import { NumberField } from "@/components/planner-panels";
 import { FINANCE_FIELDS, estimateFinance, money, paybackLabel, percent, resultLabel, tariff, usesExampleCosts, type FinanceInputs, type MonthlySupply } from "@/lib/finance";
 import { NATIONAL_PROGRAM, localScheme, potentialSchemeBenefit, schemeSearch } from "@/lib/harvesting-schemes";
 import { fmt } from "@/lib/hydrology";
+import type { marketEstimate } from "@/lib/roof-profile";
 import type { PlanningLocation } from "@/lib/weather";
 import "./finance-panel.css";
 
@@ -15,6 +17,7 @@ type FinanceProps = {
   costs: FinanceInputs; estimate: Estimate; update: (patch: Partial<FinanceInputs>) => void;
   location: PlanningLocation; roofArea: number; tank: number; supplied: number;
   rainfallLabel: string; supply: MonthlySupply;
+  budget: ReturnType<typeof marketEstimate>;
 };
 
 export function OverviewFinance({ costs, estimate, onOpen }: {
@@ -24,7 +27,7 @@ export function OverviewFinance({ costs, estimate, onOpen }: {
   const Icon = projection.net < 0 ? TrendingDown : TrendingUp;
   return <section className="overview-finance" aria-labelledby="overview-finance-heading">
     <div className="overview-finance-main">
-      <h2 id="overview-finance-heading"><Icon size={19} /> {resultLabel(projection.net)}</h2>
+      <h2 id="overview-finance-heading"><Icon size={19} /> Water system · {resultLabel(projection.net)}</h2>
       <div><strong>{money(projection.net)}</strong><span>over {costs.years} years</span></div>
       <small>{costs.installationMode==="estimate" ? "Based on estimated installation costs" : usesExampleCosts(costs) ? "Based on example costs" : "Based on your finance inputs"}</small>
     </div>
@@ -44,19 +47,21 @@ function LocalBenefitPreview({ scheme, costs, supply }: {
 }) {
   const [plotArea, setPlotArea] = useState(0);
   const [eligibleAnnualAmount, setEligibleAnnualAmount] = useState(0);
+  const [twoProjects,setTwoProjects]=useState(false);
   const delhi = scheme === "delhi";
-  const benefit = potentialSchemeBenefit(scheme, plotArea, costs.installation, eligibleAnnualAmount);
+  const benefit = potentialSchemeBenefit(scheme, plotArea, costs.installation, eligibleAnnualAmount, twoProjects);
   const preview = benefit && estimateFinance(supply, { ...costs, ...benefit, rebateYears: undefined }).withSupport;
 
   return <details className="finance-scheme-preview">
     <summary>Estimate a potential benefit</summary>
     <div className="finance-fields">
+      {!delhi && <label className="finance-cap"><input type="checkbox" checked={twoProjects} onChange={e=>setTwoProjects(e.currentTarget.checked)}/> Both solar and rainwater projects qualify with PMC</label>}
       {delhi && <NumberField label="Plot area" value={plotArea} min={0} max={100_000} step={.1} unit="m²" onChange={setPlotArea} />}
       <NumberField label={delhi ? "Annual bill after harvesting, before rebate" : "Eligible annual municipal tax"} value={eligibleAnnualAmount} min={0} max={10_000_000} unit="₹" onChange={setEligibleAnnualAmount} />
     </div>
     <p className="finance-help">{delhi
       ? "Uses the installation quote as eligible cost. The estimate assumes a functional system and approval from Delhi Jal Board."
-      : "Uses Pune’s 5% rate for one project. Enter only the eligible tax lines from your bill."}</p>
+      : "Uses 5% for one qualifying project or 10% total for two. Enter only the eligible municipal taxes from your bill."}</p>
     {benefit && preview ? <dl className="finance-preview-values">
       {delhi && <div><dt>Potential grant</dt><dd>{money(benefit.grant)}</dd></div>}
       <div><dt>Potential annual rebate</dt><dd>{money(benefit.rebate)}</dd></div>
@@ -117,9 +122,13 @@ function FinanceBreakdown({ estimate, costs }: { estimate: Estimate; costs: Fina
   </section>;
 }
 
-export function FinancePanel({ costs, estimate, update, location, roofArea, tank, supplied, rainfallLabel, supply }: FinanceProps) {
+export function FinancePanel({ costs, estimate, update, location, roofArea, tank, supplied, rainfallLabel, supply, budget }: FinanceProps) {
   const { withSupport, replacedLitres } = estimate;
   const hasSupport = estimate.appliedGrant > 0 || costs.rebate > 0;
+  const budgetItems = [
+    {label: "Tank", cost: budget.storage}, {label: "Gutters", cost: budget.gutters},
+    {label: "Filter", cost: budget.filter}, {label: "Installation", cost: budget.installation},
+  ];
 
   function field(key: keyof typeof FINANCE_FIELDS, fallback = 0) {
     return <NumberField key={key} {...FINANCE_FIELDS[key]} value={costs[key] ?? fallback} onChange={(value) => update({ [key]: value, ...(key === "installation" ? {installationMode:"quote" as const} : {}) })} />;
@@ -128,9 +137,9 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
   return <div className="finance-workspace">
     <section className="finance-outlook" aria-labelledby="finance-outlook-heading">
       <div className="finance-outlook-total">
-        <h2 id="finance-outlook-heading"><IndianRupee size={18} /> {resultLabel(withSupport.net)}</h2>
+        <h2 id="finance-outlook-heading"><IndianRupee size={18} /> Water system · {resultLabel(withSupport.net)}</h2>
         <strong className={withSupport.net < 0 ? "finance-negative" : undefined}>{money(withSupport.net)}</strong>
-        <p>After installation and upkeep, over {costs.years} years</p>
+        <p>Water system installation and upkeep over {costs.years} years. Solar costs and electricity savings are excluded.</p>
         <div className="finance-hero-actions">
           <span className="finance-assumption-label">{costs.installationMode==="estimate" ? "Using a market budget estimate" : usesExampleCosts(costs) ? "Using example costs" : "Using your cost inputs"}</span>
           <button className="workspace-inline-action" type="button" onClick={() => {
@@ -147,9 +156,22 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
         <div><dt>Net present value</dt><dd>{money(withSupport.npv)}</dd><small>At {costs.discountRate ?? 0}% annual discount</small></div>
       </dl>
     </section>
+    <details className="glass-panel budget-detail">
+      <summary><span>Estimated installation budget</span><b>{money(budget.low)} – {money(budget.high)}</b></summary>
+      <div className="budget-body">
+        <p>The planning estimate is {money(budget.total)}, rounded to the nearest ₹500. Your tank, roof and gutter choices set the budget. Delivery and local labour can change a quote.</p>
+        <div className="budget-strip" aria-hidden="true">{budgetItems.map(item => <i key={item.label} style={{flexGrow: item.cost}}/>)}</div>
+        <dl>{budgetItems.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{money(item.cost)}</dd></div>)}</dl>
+        <div className="budget-actions">{costs.installationMode === "quote"
+          ? <button className="button secondary" onClick={() => update({installationMode: "estimate"})}>Use the estimated cost</button>
+          : <span>Using the estimated cost</span>}
+          <a href="https://www.sintexonline.com/water-tanks/?filter_cat=water-storage-tanks" target="_blank" rel="noreferrer">Tank price reference</a>
+        </div>
+      </div>
+    </details>
     <section className="glass-panel finance-water" aria-label="Rainwater used in the calculation">
       <span className="finance-water-icon"><Droplets size={23} /></span>
-      <div><strong>{fmt(supplied)} L/year of usable rainwater</strong><p>{fmt(roofArea)} m² roof · {fmt(tank)} L tank · {rainfallLabel}</p></div>
+      <div><strong>{fmt(supplied)} L/year of usable rainwater</strong><p>{fmt(roofArea)} m² connected catchment · {fmt(tank)} L tank · {rainfallLabel}</p></div>
       <p><strong>{fmt(replacedLitres)} L/year</strong> replaces water you would have paid for.</p>
     </section>
     <div className="finance-layout">
@@ -171,6 +193,7 @@ export function FinancePanel({ costs, estimate, update, location, roofArea, tank
         </details>
       </section>
     </div>
+    <TariffTarget costs={costs} replacedLitres={replacedLitres} />
     <FinanceSchemes location={location} costs={costs} supply={supply} />
   </div>;
 }

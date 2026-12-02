@@ -6,6 +6,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 export default defineConfig(({mode}) => ({
   plugins: [localAdvisor({...loadEnv(mode, process.cwd(), ""), ...process.env} as Record<string,string>)],
   base: basePath + "/",
+  server: { watch: { ignored: ["**/dist/**"] } },
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   define: {
     "process.env.NEXT_PUBLIC_ADVISOR_API_URL": JSON.stringify(process.env.NEXT_PUBLIC_ADVISOR_API_URL || "https://hydrolens-advisor-rithvik7.onrender.com"),

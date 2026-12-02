@@ -124,7 +124,7 @@ export function MonthlySavingsChart({ estimate }: { estimate: Estimate }) {
       <strong className="finance-year-total">{money(estimate.avoidedSpend)}<small>per modeled year</small></strong>
     </div>
     <div className="finance-chart-readout"><span>{active.month}</span><strong>{money(active.saved)}</strong><span>{fmt(active.replaced)} L replacing paid water</span></div>
-    <div className="finance-month-plot">
+    <div className="chart-scroll-area" role="region" aria-label="Monthly water savings chart" tabIndex={0}><div className="finance-month-plot">
       <div className="finance-y-axis" aria-hidden="true">{scale.ticks.map((tick) => <span key={tick} style={{ top: scale.position(tick) + "%" }}>{compact.format(tick)}</span>)}</div>
       <div className="finance-bars">
         <div className="finance-bars-grid" aria-hidden="true">{scale.ticks.map((tick) => <i key={tick} style={{ top: scale.position(tick) + "%" }} />)}</div>
@@ -134,6 +134,6 @@ export function MonthlySavingsChart({ estimate }: { estimate: Estimate }) {
           <span className="finance-bar-track"><i style={{ height: (100 - scale.position(saved)) + "%" }} /></span><span className="finance-bar-label">{month}</span>
         </button>)}
       </div>
-    </div>
+    </div></div><small className="chart-scroll-hint">Scroll the chart sideways to see every month.</small>
   </section>;
 }

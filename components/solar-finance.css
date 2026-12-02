@@ -1,0 +1,38 @@
+.hybrid-finance { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:clamp(20px,3vw,30px); margin-bottom:16px; background:radial-gradient(ellipse at 95% 0,#b9c87132,transparent 55%),#1a253b !important; }
+.hybrid-finance h2,.solar-money h2 { font-size:clamp(1.5rem,3vw,2.2rem); font-weight:750; letter-spacing:-.045em; margin:7px 0; }
+.hybrid-finance>div:first-child>span,.solar-money-head>div>span { color:#e4cfab; font-size:.8rem; font-weight:750; letter-spacing:.08em; }
+.hybrid-finance p,.solar-money p { color:#d3cbbd; line-height:1.6; font-size:.9rem; }
+.hybrid-finance-values>strong,.solar-money-head>strong { display:block; font-size:clamp(1.8rem,3.8vw,3rem); letter-spacing:-.055em; color:#f5eddf; line-height:1.1; overflow-wrap:anywhere; }
+.hybrid-finance-values small,.solar-money-head>strong small { display:block; font-size:.85rem; letter-spacing:0; color:#d8d0c2; margin-top:7px; font-weight:500; }
+.hybrid-finance>small { grid-column:1/-1; color:#cfc6b6; line-height:1.5; }
+.hybrid-finance .button { margin-top:12px; }
+.solar-money { padding:clamp(20px,3vw,30px); }
+.solar-money-head { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:start; }
+.solar-money-head>div>span { display:flex; gap:7px; align-items:center; }
+.solar-money-head>strong { text-align:right; }
+.solar-money-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-top:24px; }
+.solar-money-stats span,.solar-money-stats strong { display:block; }
+.solar-money-stats span { color:#c8bdab; font-size:.84rem; }
+.solar-money-stats strong { color:#f5ede0; font-size:1.2rem; margin-top:3px; overflow-wrap:anywhere; }
+.solar-money-chart { margin-top:24px; border:1px solid #d9cbb229; border-radius:12px; background:#0f152160; padding:16px; }
+.solar-money-chart-head,.solar-money-chart>div:last-child { display:flex; justify-content:space-between; gap:10px; color:#d5cbbb; font-size:.86rem; }
+.solar-money-chart-head strong { color:#f3e5b4; }
+.solar-money-chart svg { width:100%; height:150px; margin-block:16px; overflow:visible; }
+.solar-money-settings { margin-top:20px; border-top:1px solid #d6c2a133; padding-top:15px; }
+.solar-money-settings summary { cursor:pointer; font-weight:700; }
+.solar-money-settings .finance-fields { margin-top:15px; }
+.solar-money .finance-help { margin-top:14px; }
+.solar-scheme h3 { font-weight:700; font-size:1.15rem; margin:18px 0 7px; }
+.scheme-questions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:15px 0; }
+.scheme-questions label { display:grid; gap:8px; color:#e9e2d6; font-size:.9rem; }
+.scheme-questions select { background:#131a29; border:1px solid #dec9a633; border-radius:8px; padding:10px; color:#f9f6f0; min-width:0; }
+.solar-scheme-links { display:flex; gap:20px; flex-wrap:wrap; margin-top:16px; }
+.solar-scheme-links a { color:#e6d4b6; text-decoration:underline; text-underline-offset:4px; font-size:.9rem; }
+@media(max-width:700px){.hybrid-finance{grid-template-columns:1fr}.hybrid-finance>small{grid-column:1}.solar-money-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.solar-money-head>strong{text-align:left}.scheme-questions{grid-template-columns:1fr}}
+
+
+.hybrid-ledger { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:12px 22px; margin:0; padding:1rem 0; border-block:1px solid #dec9a633; }
+.hybrid-ledger dt { font-size:.85rem; color:#ded5c5; }
+.hybrid-ledger dd { margin:4px 0 0; color:#fff2d9; font-size:1.3rem; font-weight:650; }
+.solar-support-choice { display:grid; gap:.5rem; max-width:32rem; margin:1.25rem 0; font-weight:650; }
+.solar-support-choice select { width:100%; min-height:44px; color:#fff1d9; background:#1a253b; border:1px solid #dec9a666; padding:.5rem; border-radius:8px; }

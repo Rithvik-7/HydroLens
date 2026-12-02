@@ -20,7 +20,7 @@ for (const [file, page] of entries) {
 
 for (const file of [
   "brandmark.svg", "favicon.svg", "neighborhood.webp", ".nojekyll",
-  "story/monsoon-sky.webp", "story/courtyard-roof.webp", "story/garden-cistern.webp",
+  "story/orbital-cloud.webp", "story/canopy-residence.webp", "story/monsoon-sky.webp", "story/courtyard-roof.webp", "story/garden-cistern.webp", "story/solar-canopy.webp",
   "story/editorial.woff2", "story/editorial-italic.woff2", "story/reading.woff2", "story/OFL.txt",
 ]) {
   if (!existsSync(resolve(directory, file))) throw new Error("Missing product asset: " + file);
@@ -30,7 +30,10 @@ const bundle = readdirSync(resolve(directory, "assets"))
   .filter((file) => file.endsWith(".js"))
   .map((file) => readFileSync(resolve(directory, "assets", file), "utf8"))
   .join("\n");
-for (const feature of ["Your rainwater plan", "TANK SIZING INSIGHT", "Dew, your water companion", "Gemini connected", "Savings and payback", "Government schemes", "overview/"]) {
+for (const feature of ["Catch the sun.", "One canopy. Two harvests.", "Pause scene animation", "Your sun and rain plan", "Your water year",
+  "Run a storm over your roof", "Rehearse a drier year", "Try a rain-free spell", "What water price makes it pay?",
+  "Your plan with Dew", "One roof. Two harvests.", "Estimated generation", "Canopy footprint",
+  "TANK SIZING INSIGHT", "Dew, your sun and rain companion", "Savings and payback", "Government schemes", "overview/"]) {
   if (!bundle.includes(feature)) throw new Error("Missing product feature: " + feature);
 }
 console.log("Landing, overview, roof and product assets verified for " + (base || "/") + ".");

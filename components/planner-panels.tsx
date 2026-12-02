@@ -21,13 +21,13 @@ export function CompareStorage({inputs,update}:Props){const r=simulate(inputs);r
 export function FieldNotes({ inputs, update }: Props) {
  const result = simulate(inputs);
  return <div className="workspace-view-stack">
-  <section className="glass-panel rainfall-editor">
-   <div className="panel-top"><h2>Edit monthly rainfall</h2></div>
+  <details className="glass-panel rainfall-editor workspace-disclosure">
+   <summary>Edit monthly rainfall</summary>
    <div className="rain-input-grid">
     {MONTHS.map((month, index) => <NumberField key={month} label={month} step={.1} value={inputs.rain[index]} min={0} max={3000} unit="mm"
      onChange={amount => update({ rain: inputs.rain.map((value, i) => i === index ? amount : value) })} />)}
    </div>
-  </section>
+  </details>
   <details className="glass-panel monthly-table workspace-disclosure">
    <summary>Monthly water balance</summary>
    <Table>
