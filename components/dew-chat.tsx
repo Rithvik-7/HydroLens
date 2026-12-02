@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {MessageCircle,Send,X,LoaderCircle,RotateCcw} from "lucide-react";
+import {MessageCircle,Send,X,LoaderCircle,RotateCcw,Droplet,Sun} from "lucide-react";
 import {DEFAULT_INPUTS,type PlanningInputs} from "@/lib/hydrology";
 import "./dew-chat.css";
 
@@ -8,6 +8,8 @@ export type DewContext={inputs:PlanningInputs;page:string;location?:unknown;rain
 const languageNames={en:"English",kn:"ಕನ್ನಡ",hi:"हिन्दी",ta:"தமிழ்",te:"తెలుగు",bn:"বাংলা"};
 type Message={role:"user"|"assistant";content:string};
 export function openDew(question?:string){window.dispatchEvent(new CustomEvent("hydrolens:ask",{detail:question}));}
+
+export function DewMark(){return <span className="dew-character" aria-hidden="true"><Sun className="dew-sun" size={18}/><Droplet className="dew-drop" size={29}/></span>;}
 
 export default function DewChat(){
  const [open,setOpen]=useState(false),[language,setLanguage]=useState("en"),[draft,setDraft]=useState(""),[messages,setMessages]=useState<Message[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[health,setHealth]=useState("Checking advisor…"),[retry,setRetry]=useState(0);
@@ -26,7 +28,7 @@ export default function DewChat(){
   composer.current?.focus();
   const ctrl=new AbortController();
   fetch(endpoint+(local?"/api/health":"/health"),{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(8000)])}).then(async r=>{
-   if(!r.ok)throw Error();const data=await r.json() as {configured?:boolean};if(!ctrl.signal.aborted)setHealth(data.configured?"Gemini connected":"API key required in .env.local");
+   if(!r.ok)throw Error();const data=await r.json() as {configured?:boolean};if(!ctrl.signal.aborted)setHealth(data.configured?"Advisor configured":"Advisor setup required");
   }).catch(()=>{if(!ctrl.signal.aborted)setHealth("Advisor connection unavailable");});
   return()=>ctrl.abort();
  },[open,endpoint,local,retry]);
@@ -47,16 +49,16 @@ export default function DewChat(){
   }finally{setBusy(false);lock.current=false;}
  }
  return <>
-  <button ref={launcher} className="dew-launcher" aria-label="Open Dew assistant" aria-expanded={open} onClick={()=>setOpen(!open)}><span className="dew-character" aria-hidden="true"><i/><i/></span><span>Dew</span><MessageCircle size={17}/></button>
-  {open&&<section className="dew-window" role="dialog" aria-modal="false" aria-label="Dew rainwater assistant" onKeyDown={e=>{if(e.key==="Escape"){setOpen(false);launcher.current?.focus();}}}>
-   <header><span className="dew-mini" aria-hidden="true">●</span><div><strong>Dew, your water companion</strong><small>{health}</small></div><button aria-label="Close assistant" onClick={()=>{setOpen(false);launcher.current?.focus();}}><X size={19}/></button></header>
+  <button ref={launcher} className="dew-launcher" aria-label={open?"Close Dew assistant":"Open Dew assistant"} aria-controls="dew-dialog" aria-expanded={open} onClick={()=>setOpen(!open)}><DewMark/><span className="dew-launcher-copy"><strong>Ask Dew</strong><small>Sun &amp; rain advisor</small></span>{open?<X size={17}/>:<MessageCircle size={17}/>}</button>
+  {open&&<section id="dew-dialog" className="dew-window" role="dialog" aria-modal="false" aria-label="Dew solar and rainwater assistant" onKeyDown={e=>{if(e.key==="Escape"){setOpen(false);launcher.current?.focus();}}}>
+   <header><DewMark/><div><strong>Dew, your sun and rain companion</strong><small>{health}</small></div><button aria-label="Close assistant" onClick={()=>{setOpen(false);launcher.current?.focus();}}><X size={19}/></button></header>
    <div className="dew-toolbar"><label>Reply in <select aria-label="Chat language" value={language} onChange={e=>setLanguage(e.target.value)}>{Object.entries(languageNames).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><button disabled={busy} aria-label="Clear chat" onClick={()=>{setMessages([]);setError("");}}><RotateCcw size={16}/></button></div>
-   <div ref={feed} className="dew-feed" aria-live="polite">{!messages.length&&<div className="dew-welcome"><span className="dew-character"><i/><i/></span><h2>A little rain. A lot of possibilities.</h2><p>Ask me about this page, your roof, tank sizes, costs, weather, or how HydroLens works.</p>{["How does HydroLens work?","Why does it rain?","Check my rainwater plan"].map(q=><button key={q} onClick={()=>{setDraft(q);composer.current?.focus();}}>{q}</button>)}</div>}
+   <div ref={feed} className="dew-feed" aria-live="polite">{!messages.length&&<div className="dew-welcome"><DewMark/><h2>Sun above. Water below.</h2><p>Ask Dew about solar canopies, rainfall, storage, costs or your HydroLens plan.</p>{["How does a solar rain canopy work?","How much water can my roof collect?","Review my solar and water plan"].map(q=><button key={q} onClick={()=>{setDraft(q);composer.current?.focus();}}>{q}</button>)}</div>}
    {messages.map((m,i)=><p key={i} className={"dew-message "+m.role}>{m.content}</p>)}
    {busy&&<p className="dew-thinking"><LoaderCircle size={16}/>Dew is thinking…</p>}
    {error&&<div className="dew-error" role="status">{error}<button onClick={()=>setRetry(v=>v+1)}>Check connection</button></div>}
    </div>
-   <form onSubmit={e=>{e.preventDefault();void send();}}><textarea ref={composer} aria-label="Message Dew" maxLength={500} rows={2} value={draft} placeholder="Ask Dew anything about rainwater…" onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send();}}}/><button aria-label="Send to Dew" disabled={busy||!draft.trim()}><Send size={18}/></button></form>
+   <form onSubmit={e=>{e.preventDefault();void send();}}><textarea ref={composer} aria-label="Message Dew" maxLength={500} rows={2} value={draft} placeholder="Ask Dew about sun, rain or your plan…" onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send();}}}/><button aria-label="Send to Dew" disabled={busy||!draft.trim()}><Send size={18}/></button></form>
    <small className="dew-privacy">Questions and numeric plan details go to Gemini. Roof images stay on your device.</small>
   </section>}
  </>;

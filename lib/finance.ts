@@ -54,6 +54,15 @@ export type CashFlow = {
 };
 
 export function estimateFinance(supply: MonthlySupply, inputs: FinanceInputs) {
+  // The solver may evaluate tariffs above the editable UI range while finding
+  // a break-even threshold. Validate physical/numeric bounds here, not UI steps.
+  for(const key of [...requiredKeys,...optionalKeys]) {
+    const value=inputs[key];
+    if(value===undefined&&optionalKeys.includes(key as OptionalField))continue;
+    if(typeof value!=="number"||!Number.isFinite(value)||value<0)throw new Error("Invalid finance assumption: "+FINANCE_FIELDS[key].label+".");
+  }
+  if(!Number.isInteger(inputs.years)||inputs.years<1||inputs.years>30||inputs.paidShare>100)throw new Error("Enter a whole comparison period from 1 to 30 years and a paid-water share up to 100%.");
+  if(supply.some(({supplied})=>!Number.isFinite(supplied)||supplied<0))throw new Error("Water supply must contain non-negative finite litre amounts.");
   const monthlyLimit = inputs.monthlyPaidLimit === undefined ? Infinity : 1000 * inputs.monthlyPaidLimit;
   const months = supply.map(({ month, supplied }) => {
     const replaced = Math.min(supplied * inputs.paidShare / 100, monthlyLimit);

@@ -1,0 +1,16 @@
+.canopy-scene { position: relative; isolation: isolate; margin: 0; min-width: 0; align-self: center; padding: 18px 0 24px; }
+.canopy-scene-model>img { position: relative; display: block; width: 100%; height: auto; z-index: 1; }
+.canopy-scene-paths { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.canopy-scene-orbit { position: absolute; inset: 14% 6% 28%; border: 1px solid #f3c27824; border-radius: 50%; transform: rotate(-17deg); background: radial-gradient(ellipse,#d5af6030,transparent 68%); }
+.canopy-scene figcaption { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; color: #acbbc8; font-size: .75rem; line-height: 1.5; }
+.scene-water,.scene-power { animation: canopy-flow 3s linear infinite; }
+.scene-drops { animation: canopy-rain 1.5s linear infinite; }
+.scene-sun .scene-water,.scene-sun .scene-drops,.scene-rain .scene-power { opacity: 0; }
+.scene-rain .canopy-scene-model>img { filter: saturate(.8) brightness(.9); }
+@keyframes canopy-flow { to { stroke-dashoffset: -84; } }
+@keyframes canopy-rain { from { opacity: 0; transform: translateY(-12px); } 40% { opacity: .6; } to { opacity: 0; transform: translateY(25px); } }
+@media(prefers-reduced-motion:reduce) { .scene-water,.scene-power,.scene-drops { animation: none; } }
+
+.canopy-scene { perspective:1000px; --scene-x:0deg; --scene-y:0deg; }
+.canopy-scene-model { position:relative; transform:rotateX(var(--scene-x)) rotateY(var(--scene-y)); transform-style:preserve-3d; transition:transform .35s ease; will-change:transform; }
+@media(prefers-reduced-motion:reduce) { .canopy-scene-model { transform:none; transition:none; will-change:auto; } }

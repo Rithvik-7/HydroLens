@@ -1,0 +1,247 @@
+@font-face { font-family:"Hydro Editorial"; src:url("/story/editorial.woff2") format("woff2"); font-weight:600; font-display:swap; }
+/* The planner shares the landing story's type, materials and sky palette. */
+.water-workspace {
+ --workspace-surface:#243248; --workspace-ink:#fff1d5; --workspace-muted:#bdc8d2; --workspace-edge:#e3cfab29; --workspace-accent:#f3c278;
+ --finance-mint:#f3c278; --finance-gold:#a3bdce;
+ min-height:100svh; background:#1c293c; color:var(--workspace-ink); color-scheme:dark; font-size:1rem; line-height:1.55;
+}
+.water-workspace :is(h1,h2,h3,p,figure) { margin-top:0; }
+.water-workspace :is(h1,h2) { font-family:"Hydro Editorial",Georgia,serif; font-weight:600; letter-spacing:-.035em; }
+.water-workspace :is(button,a,input,select,summary) { -webkit-tap-highlight-color:transparent; }
+.water-workspace :is(button,a,input,select,textarea,summary):focus-visible { outline:2px solid #f3c278; outline-offset:4px; }
+.water-workspace :is(button,a) { touch-action:manipulation; }
+.water-workspace .workspace-header { background:#192537; border-color:var(--workspace-edge); }
+.water-workspace .workspace-brand { color:#fff1d5; letter-spacing:-.04em; font-weight:750; gap:11px; }
+.water-workspace .workspace-brand img { width:38px; height:38px; }
+.workspace-brand small { display:block; color:#acb9c8; letter-spacing:.035em; font-size:.7rem; font-weight:450; margin-top:3px; }
+.water-workspace .workspace-nav>a { color:#b9c5d2; border-radius:7px; min-height:47px; font-size:.875rem; font-weight:550; }
+.water-workspace .workspace-nav>a:hover { background:#f3c27809; color:#fff1d5; }
+.water-workspace .workspace-nav>a[aria-current] { color:#f3c278; border-color:#f3c27835; background:#f3c2780a; }
+.water-workspace .workspace-nav>a[aria-current] svg { stroke-width:1.6; }
+.water-workspace .workspace-nav svg { stroke-width:1.5; }
+.water-workspace .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border-radius:7px; line-height:1.4; font-size:.875rem; font-weight:650; gap:8px; }
+.water-workspace :is(.button.primary,.workspace-export) { background:#f3c278; color:#253249; border:1px solid #f8dca4; box-shadow:inset 0 1px #fff3d948; }
+.water-workspace :is(.button.primary,.workspace-export):hover { background:#ffdaa0; }
+.water-workspace .button.secondary { background:#ffffff03; color:#f1dfbf; border:1px solid #e3cfab47; }
+.water-workspace .button.secondary:hover { background:#f3c2780b; border-color:#e3cfab80; }
+.water-workspace button:disabled { opacity:.5; cursor:not-allowed; }
+.water-workspace .workspace-main { position:relative; padding-top:42px; }
+.water-workspace .workspace-title-row { gap:24px; align-items:center; margin-bottom:24px; }
+.water-workspace .workspace-kicker { color:#e9c58c; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; font-weight:600; }
+.water-workspace .workspace-title-row h1 { font-size:clamp(2.4rem,4.7vw,4.4rem); letter-spacing:-.045em; line-height:1.04; margin:10px 0 12px; max-width:18ch; }
+.workspace-intro { color:#bdc8d2; font-size:.94rem; line-height:1.65; max-width:57ch; margin:0; }
+.water-workspace .workspace-location { border-color:#e3cfab38; background:transparent; border-radius:8px; color:#fff1d5; }
+.water-workspace .workspace-location-icon { background:#f3c2780a; color:#f3c278; }
+.water-workspace .workspace-location-change { color:#f3c278; }
+.workspace-plan-strip { display:flex; align-items:center; gap:13px 24px; flex-wrap:wrap; border-block:1px solid #e3cfab26; padding:15px 0; margin-bottom:30px; color:#d7dce0; font-size:.8rem; }
+.workspace-plan-strip>span { display:inline-flex; align-items:center; gap:8px; }
+.workspace-plan-strip svg { color:#efc990; stroke-width:1.4; flex:none; }
+.workspace-plan-strip>small { margin-left:auto; color:#9daebe; font-size:.75rem; }
+.water-workspace :is(.glass-panel,.system-overview) { background:#243248; border:1px solid #e3cfab29; border-radius:12px; box-shadow:none; }
+.water-workspace :is(.workspace-view-stack,.solar-planner,.finance-workspace) { gap:24px; }
+.water-workspace :is(.workspace-grid,.canopy-config,.overview-seasons,.finance-layout) { gap:24px; }
+.water-workspace :is(.glass-panel h2,.workspace-section-heading h2,.roof-details h2) { font-size:clamp(1.5rem,2.4vw,2rem); color:#fff1d5; line-height:1.15; letter-spacing:-.025em; }
+.water-workspace :is(.field,.canopy-select) { color:#e2e4e4; font-size:.875rem; display:grid; gap:7px; }
+.water-workspace .number-input { display:flex; align-items:center; position:relative; min-width:0; background:#1a283b; border:1px solid #d9c6a339; border-radius:7px; overflow:hidden; }
+.water-workspace .number-input:focus-within { border-color:#f3c278; box-shadow:0 0 0 2px #f3c27812; }
+.water-workspace .number-input input { background:transparent; border:0; border-radius:0; min-width:0; width:100%; color:#fff1d5; padding:10px 12px; min-height:46px; font-size:1rem; box-shadow:none; }
+.water-workspace .number-input>span { position:static; padding-right:12px; color:#aebdcb; white-space:nowrap; font-size:.75rem; flex:none; }
+.water-workspace :is(.finance-fields .number-input input,.canopy-controls .number-input) { padding-inline:0; }
+.water-workspace .finance-fields .number-input input { padding-left:12px; }
+.water-workspace select { color:#f7ead3; background-color:#1a283b; border:1px solid #d9c6a339; border-radius:7px; min-height:44px; font-size:.875rem; padding:9px 32px 9px 12px; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23dfc18e' stroke-width='1.5'/%3E%3C/svg%3E"); background-position:right 12px center; background-repeat:no-repeat; }
+.water-workspace input[type=range] { accent-color:#f3c278; cursor:pointer; }
+.water-workspace :is(.field-help,.canopy-note,.canopy-footnote,.experiment-note,.roof-instruction,.climate-history p,.roof-details>p,.roof-details details,.tank-studio-copy>p) { color:#b8c5d1; font-size:.875rem; line-height:1.7; }
+.water-workspace :is(.workspace-inline-action,.system-tile button,.solar-source,.solar-scheme-links a,.finance-sources a,.canopy-space a) { color:#f3c278; }
+.water-workspace :is(summary) { min-height:44px; cursor:pointer; font-size:.875rem; color:#eee1c9; }
+.water-workspace :is(.canopy-mode,.tank-presets,.experiment-presets) button { min-height:44px; font-size:.875rem; border-color:#ddc6a13b; color:#cbd4dc; background:transparent; border-radius:6px; }
+.water-workspace :is(.canopy-mode,.tank-presets,.experiment-presets) button[aria-pressed=true] { color:#253249; background:#edca91; border-color:#edca91; }
+.water-workspace :is(.canopy-results,.battery-answer,.system-foot) { border-color:#e3cfab29; }
+.water-workspace :is(.canopy-results strong,.battery-answer strong,.season-reading strong,.experiment-readout>strong,.brief-result>strong) { color:#fff1d5; }
+.water-workspace :is(.canopy-results>div,.experiment-icon,.canopy-controls>header>span,.overview-setup button svg,.experiment-subhead) { color:#f3c278; }
+.water-workspace :is(.experiment-icon,.canopy-controls>header>span) { border:1px solid #e3cfab29; background:transparent; border-radius:50%; }
+.water-workspace .system-overview { overflow:hidden; margin-bottom:24px; }
+.water-workspace .system-visual { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr); min-height:330px; padding:26px 32px; background:linear-gradient(135deg,#2c3a51,#202e43); }
+.water-workspace .system-visual>.canopy-scene { grid-column:2; grid-row:1; }
+.water-workspace .system-visual-copy { grid-column:1; grid-row:1; padding:0 0 48px; color:#fff1d5; }
+.water-workspace .system-visual-copy h2 { font-size:clamp(2.2rem,3.9vw,3.6rem); letter-spacing:-.045em; margin:15px 0; }
+.water-workspace .system-visual-copy>span { color:#e9c58c; font-size:.7rem; letter-spacing:.13em; }
+.water-workspace .system-visual-copy p { color:#c3ced8; font-size:.94rem; }
+.water-workspace .system-flow { left:32px; bottom:22px; right:auto; gap:6px; }
+.water-workspace .system-flow span { border:0; background:transparent; padding:0 10px 0 0; border-radius:0; font-size:.75rem; color:#c2cfda; }
+.water-workspace .system-flow svg { color:#f3c278; stroke-width:1.3; }
+.water-workspace .system-tiles { padding:0 24px; gap:0; border-top:1px solid #e3cfab29; }
+.water-workspace .system-tile { background:transparent; border:0; border-radius:0; padding:25px 16px; }
+.water-workspace .system-tile+.system-tile { border-left:1px solid #e3cfab29; padding-left:30px; }
+.water-workspace .system-tile>strong { font-family:"Hydro Editorial",Georgia,serif; color:#f4d3a0; font-size:clamp(2rem,3.5vw,3.25rem); font-weight:600; letter-spacing:-.025em; }
+.water-workspace .system-tile>div { color:#d4dde3; }
+.water-workspace .system-tile>div svg { color:#edc98e; }
+.water-workspace .system-tile.water-tile>strong,.water-workspace .system-tile.water-tile>div svg { color:#b9d4e2; }
+.water-workspace .system-foot { border-top:1px solid #e3cfab20; padding:16px 32px; color:#adbfcd; font-size:.8rem; }
+.water-workspace .canopy-hero { background:linear-gradient(135deg,#2b3950,#202e43)!important; padding:30px; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); }
+.water-workspace .canopy-heading h2 { font-size:clamp(2.4rem,3.9vw,3.6rem); letter-spacing:-.04em; }
+.water-workspace .canopy-badge { border:0; padding:0; border-radius:0; color:#eac88f; font-size:.8rem; }
+.water-workspace .canopy-results { padding-top:24px; margin-top:14px; row-gap:18px; }
+.water-workspace .canopy-results>div>svg { flex:none; width:18px; }
+.water-workspace .canopy-results strong { font-size:1.1rem; }
+.water-workspace .solar-bars i { background:linear-gradient(#f3c278,#b78f57); }
+.water-workspace .solar-recommendation { background:#f3c27808; border-color:#e3cfab30; }
+.water-workspace .solar-recommendation strong { color:#f7dbad; }
+.water-workspace .roof-details { padding:26px; }
+.water-workspace .roof-details h2 { margin:9px 0 12px; }
+.roof-area-summary { display:grid; gap:14px; grid-template-columns:1fr 1fr; padding-block:20px; margin-top:16px; border-block:1px solid #e3cfab26; }
+.roof-area-summary>div { display:flex; align-items:flex-start; gap:9px; font-size:.75rem; color:#b8c7d4; }
+.roof-area-summary svg { color:#f3c278; flex:none; }
+.roof-area-summary strong { display:block; color:#fff1d5; font-size:1.25rem; font-weight:600; margin-top:4px; }
+.water-workspace .roof-details details { border-top:1px solid #e3cfab26; margin-top:24px; padding-top:10px; }
+.water-workspace .roof-details-grid .field-help { margin:0; font-size:.8rem; }
+.water-workspace .roof-details-grid { gap:18px; }
+.water-workspace .roof-drawing { background:#172438; border-color:#e3cfab29; }
+.water-workspace .accurate-roof .panel-top { padding:24px; }
+.water-workspace .roof-draw-tools .button { font-size:.8rem; min-height:44px; }
+.water-workspace .tank-studio h2 { font-size:clamp(2.3rem,3.5vw,3.5rem); }
+.water-workspace .tank-display { padding-block:30px; background:radial-gradient(ellipse at 50% 70%,#8ca9bd10,transparent 65%); }
+.water-workspace .big-tank { border:2px solid #aebdc985; background:linear-gradient(90deg,#182337,#35475a 25%,#46586b 47%,#26364a 83%,#1b2739); box-shadow:inset 14px 0 35px #d8e4ef0a,12px 26px 35px #0b12263b; }
+.water-workspace .big-tank-lid { background:linear-gradient(90deg,#2f4052,#5f7182,#29394d); border-color:#a3b9c5; }
+.water-workspace .big-tank-ribs i { border-color:#b4c4d14d; box-shadow:0 3px 7px #0a132944; }
+.water-workspace .big-tank-water { background:linear-gradient(#8abccd80,#477fadb0); border-top-color:#badce9; }
+.water-workspace .big-tank-water:before { background:#d1e7ef55; }
+.water-workspace .tank-display>span { color:#d0dae3; }
+.water-workspace .battery-planner { background:linear-gradient(135deg,#29364d,#243248)!important; }
+.water-workspace .battery-art { background:linear-gradient(110deg,#28384b,#42546a 55%,#253348); border-color:#bdc8d0; border-radius:14px; box-shadow:inset 7px 0 20px #ffffff10,0 18px 28px #0b122338; }
+.water-workspace .battery-terminal { background:#dec698; }
+.water-workspace .battery-face { color:#f6dbac; }
+.water-workspace .battery-level i { background:#f3c27826; }
+.water-workspace .battery-display>strong { color:#fff1d5; }
+.water-workspace :is(.battery-display>p,.battery-display>strong small,.battery-explanation,.battery-copy>p) { color:#bac7d3; }
+.water-workspace .battery-explanation a { color:#f3c278; }
+.water-workspace :is(.hybrid-finance,.finance-outlook,.overview-finance) { background:linear-gradient(110deg,#304057,#25344a)!important; border-color:#ddc39a40; }
+.water-workspace .hybrid-finance h2 { font-size:2.25rem; }
+.water-workspace :is(.hybrid-finance-values>strong,.finance-outlook-total>strong,.solar-money-head>strong,.overview-finance-main strong) { color:#f6d8a8; font-family:"Hydro Editorial",Georgia,serif; font-weight:600; letter-spacing:-.035em; }
+.water-workspace :is(.hybrid-finance>div:first-child>span,.solar-money-head>div>span,.battery-kicker) { color:#edc98f; font-size:.75rem; letter-spacing:.09em; }
+.water-workspace .finance-workspace { --finance-mint:#f3c278; --finance-gold:#a3bdce; }
+.water-workspace :is(.finance-outlook-kpis>div,.finance-scheme,.solar-money-stats>div) { background:#1c2a3f; border-color:#e3cfab26; }
+.water-workspace .finance-switch { background:#1b283b; border-color:#e3cfab38; }
+.water-workspace .finance-switch>button[aria-pressed=true] { background:#f3c27818; color:#f3d5a0; }
+.water-workspace .finance-bar-track i { background:linear-gradient(#8ab3c8,#506f90); }
+.water-workspace .finance-bars button[aria-pressed=true] i { background:linear-gradient(#f3d49d,#ba935d); }
+.water-workspace .finance-chart-dot { background:#f3c278; border-color:#243248; box-shadow:0 0 0 1px #f3c278; }
+.water-workspace .budget-detail summary b { color:#f3c278; }
+.water-workspace .season-strip button[aria-pressed=true] { background:#f3c2780b; color:#f3d49d; }
+.water-workspace .season-strip button[aria-pressed=true] i { background:#e9c488; box-shadow:none; }
+.water-workspace .experiment-track { background:#3b4a60; }
+.water-workspace .experiment-track>i { background:#e7bd7a; }
+.water-workspace .experiment-readout { border-color:#e9c488; }
+.water-workspace .history-bars i { background:linear-gradient(#a4c5d6,#587d9e); }
+.water-workspace .advisor-brief { background:linear-gradient(130deg,#2d3b52,#233147)!important; padding:clamp(24px,4vw,48px); }
+.water-workspace .advisor-host h2 { font-size:2.4rem; }
+.water-workspace .brief-result { border-color:#edc98f; padding:18px 0 18px 24px; }
+.water-workspace .brief-result>strong { color:#f3d49d; font-family:"Hydro Editorial",Georgia,serif; font-weight:600; font-size:clamp(3rem,5vw,4.5rem); }
+.water-workspace .brief-result p { color:#c4cdd5; }
+.water-workspace .workspace-footer { padding-top:24px; margin-top:36px; }
+.workspace-dialog.hydro-dialog { background:#243248!important; border-color:#e3cfab40!important; color:#fff1d5; }
+.workspace-dialog :is(input,textarea) { background:#1b293c; border-color:#e3cfab40; color:#fff1d5; }
+.workspace-dialog .location-options button:hover { background:#f3c2780b; }
+.workspace-dialog .location-options button { min-height:48px; }
+.water-workspace [hidden] { display:none!important; }
+.water-workspace .workspace-title-row>div { animation:studio-enter .4s ease both; }
+.water-workspace :is(.canopy-hero,.system-overview,.tank-studio,.advisor-brief,.workspace-rain-source) { animation:studio-enter .5s ease both; }
+@keyframes studio-enter { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@media(min-width:1150px) {
+ .water-workspace .workspace-header { position:fixed; left:0; top:0; bottom:0; width:214px; z-index:30; border-right:1px solid #e3cfab29; border-bottom:0; }
+ .water-workspace .workspace-header-inner { width:100%; min-height:100%; padding:30px 18px 24px; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:38px; }
+ .water-workspace .workspace-nav { display:flex; flex-direction:column; gap:6px; padding:0; }
+ .water-workspace .workspace-nav>a { justify-content:flex-start; padding:11px 14px; }
+ .water-workspace .workspace-actions { margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+ .water-workspace .workspace-actions .button { flex-direction:column; padding:10px 5px; font-size:.75rem; }
+ .water-workspace .workspace-main { width:calc(100% - 214px); margin-left:214px; padding-inline:clamp(26px,3.5vw,62px); max-width:1480px; }
+}
+@media(max-width:1149px) {
+ .water-workspace .workspace-header { position:sticky; top:0; z-index:30; }
+ .water-workspace .workspace-header-inner { display:grid; grid-template-columns:1fr auto; padding-top:12px; gap:12px; }
+ .water-workspace .workspace-nav { display:flex; grid-column:1/-1; grid-row:2; overflow:auto; padding:0 0 12px; gap:4px; scrollbar-width:thin; }
+ .water-workspace .workspace-nav>a { flex:1 0 auto; min-height:44px; padding:9px 12px; flex-direction:row; font-size:.8rem; }
+ .water-workspace .workspace-actions { grid-column:2; grid-row:1; }
+ .water-workspace .workspace-title-row h1 { font-size:clamp(2.4rem,5.5vw,4rem); }
+}
+@media(max-width:850px) {
+ .water-workspace .system-visual { padding:26px; }
+ .water-workspace .system-visual-copy h2 { font-size:2.6rem; }
+ .water-workspace .system-flow { left:26px; }
+ .water-workspace .canopy-results { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .water-workspace .canopy-config,.water-workspace .workspace-roof-grid { grid-template-columns:1fr; }
+ .workspace-plan-strip>small { display:none; }
+}
+@media(max-width:650px) {
+ .water-workspace .workspace-main { padding-inline:20px; padding-top:28px; }
+ .water-workspace .workspace-title-row { align-items:start; flex-direction:column; gap:18px; }
+ .water-workspace .workspace-title-row h1 { font-size:2.65rem; max-width:19ch; }
+ .water-workspace .workspace-location { align-self:flex-start; }
+ .water-workspace .workspace-plan-strip { gap:10px 18px; margin-bottom:22px; font-size:.75rem; }
+ .water-workspace .system-visual,.water-workspace .canopy-hero { grid-template-columns:1fr; padding:24px; }
+ .water-workspace .system-visual>.canopy-scene { grid-row:2; grid-column:1; margin-top:-5px; }
+ .water-workspace .system-visual-copy { padding:0; max-width:40ch; }
+ .water-workspace .system-visual-copy h2 { font-size:2.6rem; }
+ .water-workspace .system-flow { position:static; grid-row:3; padding-top:20px; }
+ .water-workspace .system-tiles { grid-template-columns:1fr; padding:0 24px; }
+ .water-workspace .system-tile { padding:23px 0; }
+ .water-workspace .system-tile+.system-tile { border-left:0; border-top:1px solid #e3cfab29; padding-left:0; }
+ .water-workspace .system-foot { padding:16px 24px; }
+ .water-workspace .canopy-heading h2 { font-size:2.5rem; }
+ .water-workspace .canopy-scene { max-width:580px; width:100%; justify-self:center; }
+ .water-workspace .battery-fields { grid-template-columns:1fr; }
+ .water-workspace .tank-studio { padding:24px; }
+ .water-workspace .tank-display { grid-row:auto; }
+ .water-workspace .workspace-brand small { display:none; }
+ .water-workspace .workspace-brand img { width:32px; height:32px; }
+ .water-workspace .workspace-actions>.button { padding:9px 11px; }
+ .water-workspace .workspace-actions>.button span { display:none; }
+ .water-workspace .workspace-actions>.button { min-width:44px; }
+ .water-workspace .workspace-footer { padding-bottom:94px; padding-right:0; }
+ .water-workspace .finance-layout,.water-workspace .finance-scheme-grid { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .water-workspace * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
+
+.workspace-plan-strip>button { margin-left:auto; color:#e8c990; font-size:.75rem; text-decoration:underline; text-underline-offset:4px; min-height:32px; text-align:left; }
+@media(max-width:650px) { .workspace-plan-strip>button { margin-left:0; } }
+
+.water-workspace .workspace-title-row { position:relative; isolation:isolate; }
+.workspace-orbit { position:absolute; z-index:-1; right:6px; top:50%; transform:translateY(-50%); width:250px; height:140px; color:#e3bd7929; pointer-events:none; }
+.workspace-orbit-dot { animation:studio-orbit-glow 5s ease-in-out infinite; }
+@keyframes studio-orbit-glow { 50% { opacity:.25; } }
+@media(max-width:650px) { .workspace-orbit { right:-10px; top:30%; width:160px; height:100px; } }
+@media(prefers-reduced-motion:reduce) { .workspace-orbit-dot { animation:none; } }
+
+/* Containment and responsive reading fixes. */
+.water-workspace { overflow-x:clip; }
+.water-workspace .system-visual .canopy-scene-model>img { position:relative; inset:auto; width:100%; height:auto; object-fit:contain; }
+.water-workspace .system-flow { position:static; grid-column:1/-1; grid-row:2; margin-top:16px; padding:0; }
+.water-workspace .system-visual-copy { padding-bottom:0; }
+.water-workspace :is(.glass-panel,.system-tile,.workspace-title-row)>* { min-width:0; }
+.water-workspace :is(h1,h2,h3,p,summary,dt,dd,button) { overflow-wrap:break-word; }
+.water-workspace .chart-scroll-area { max-width:100%; overflow-x:auto; scrollbar-width:thin; scrollbar-color:#9aabbd #243248; overscroll-behavior-inline:contain; }
+.water-workspace .chart-scroll-area .solar-bars { min-width:360px; }
+.water-workspace .chart-scroll-area .history-bars { min-width:520px; }
+.water-workspace .chart-scroll-area .finance-month-plot { min-width:420px; }
+.water-workspace :is(.solar-bars span,.history-bars small,.finance-bar-label) { font-size:.75rem; }
+.chart-scroll-hint { display:none; color:#b9c8d5; font-size:.75rem; margin:5px 0 16px; }
+@media(min-width:1150px) {
+ .water-workspace .workspace-header { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+ .water-workspace .workspace-header-inner { min-height:100%; height:auto; }
+}
+@media(max-width:1149px) {
+ .water-workspace :is([id],details) { scroll-margin-top:var(--workspace-scroll-offset,155px); }
+}
+@media(max-width:650px) {
+ .water-workspace .system-flow { grid-row:3; margin-top:18px; }
+ .water-workspace .chart-scroll-hint { display:block; }
+ .water-workspace .workspace-main { padding-top:22px; }
+ .water-workspace .workspace-title-row h1 { font-size:clamp(2rem,7.5vw,2.65rem); }
+ .water-workspace .workspace-intro { font-size:.875rem; }
+ .water-workspace .workspace-plan-strip { margin-bottom:20px; }
+}
+@media(max-height:540px) and (max-width:1149px) {
+ .water-workspace .workspace-header { position:relative; }
+ .water-workspace :is([id],details) { scroll-margin-top:18px; }
+}

@@ -21,10 +21,11 @@ const bangalore: Scheme = {
   id: "bengaluru",
   authority: "Bengaluru · BWSSB",
   title: "Rainwater harvesting requirements",
-  description: "Section 225 of the Greater Bengaluru Governance Act refers building projects to the BWSSB Act and its rainwater harvesting rules. Bengaluru’s requirements depend on plot area and the building’s status. No household grant amount was verified for this estimate.",
-  nextStep: "Ask BWSSB which storage or recharge requirements apply to your property and whether it offers any current local support.",
+  description: "Section 225 of the Greater Bengaluru Governance Act refers building projects to the BWSSB Act and its rainwater harvesting rules. Section 72A specifies a 108 m² site threshold for proposed buildings. Existing buildings have separate provisions starting at 216 m² of site area. Check the plot area on your property record. The roof area entered here sizes the collection system.",
+  nextStep: "Ask BWSSB which storage or recharge requirements apply to your property and whether it offers any current local support. The plan assigns no automatic payment for compliance.",
   sources: [
     { label: "Greater Bengaluru Act, §225", url: "https://www.indiacode.nic.in/bitstream/123456789/21664/1/36_of_2025_%28e%29.pdf" },
+    { label: "BWSSB amendment, section 72A", url: "https://prsindia.org/files/bills_acts/acts_states/karnataka/1964/1964KR36.pdf#page=84" },
     { label: "BWSSB portal", url: "https://mybwssb.org/home" },
   ],
 };
@@ -47,7 +48,7 @@ const pune: Scheme = {
   description: "PMC lists a 5% concession on eligible municipal taxes for one qualifying project such as rainwater harvesting, and 10% in total for two qualifying projects. The tax base excludes water and government taxes.",
   nextStep: "Check your eligible tax amount and the payment deadline with PMC. Its portal lists a rainwater harvesting application form.",
   sources: [
-    { label: "PMC concession rules", url: "https://propertytax.punecorporation.org/faq.aspx" },
+    { label: "PMC concession rules", url: "https://propertytax.punecorporation.org/faq.html" },
     { label: "PMC forms", url: "https://propertytax.punecorporation.org/index.aspx" },
   ],
 };
@@ -67,8 +68,8 @@ export function schemeSearch({ name, region }: PlanningLocation) {
   return url.href;
 }
 
-export function potentialSchemeBenefit(city: "delhi" | "pune", plotArea: number, eligibleCost: number, eligibleAnnualAmount: number) {
-  if (city === "pune") return { grant: 0, rebate: eligibleAnnualAmount * .05 };
+export function potentialSchemeBenefit(city: "delhi" | "pune", plotArea: number, eligibleCost: number, eligibleAnnualAmount: number, twoPuneProjects = false) {
+  if (city === "pune") return { grant: 0, rebate: eligibleAnnualAmount * (twoPuneProjects ? .10 : .05) };
   if (plotArea < 100) return null;
   return { grant: Math.min(eligibleCost * .5, plotArea < 500 ? 25_000 : 50_000), rebate: eligibleAnnualAmount * .1 };
 }
